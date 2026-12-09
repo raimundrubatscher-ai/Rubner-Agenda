@@ -1183,7 +1183,7 @@
             recognition.start();
         }
 
-        // --- FOTO AUFNEHMEN & NUR AUFTRAG/KUNDE + AUFTRAGSNUMMER AUSFÜLLEN ---
+        // --- FOTO AUFNEHMEN & NUR KOMMISSION + KUNDE SOWIE AUFTRAGSNUMMER AUSFÜLLEN ---
         function triggerPhotoPicker(inputId) {
             const input = document.getElementById(inputId);
             if (input) {
@@ -1192,22 +1192,43 @@
             }
         }
 
-        function cleanLabelValue(line, labels) {
-            for (const lbl of labels) {
-                const re = new RegExp(`(?:^|[\\s|])` + lbl + `\\s*[:#\\-]?\\s*(.+)$`, 'i');
-                const m = line.match(re);
-                if (m && m[1]) {
-                    return m[1].replace(/\s{2,}.*$/, '').trim();
-                }
-            }
-            return '';
+        function sanitizeOrderAndCustomerField(rawStr) {
+            if (!rawStr) return '';
+            let s = String(rawStr);
+            s = s.replace(/\b(?:verk[aä]ufer|sachb(?:earbeiter)?|deb(?:itor)?\s*nr\.?|debnr|tel\.?|mobile|lieferadresse)\b.*$/i, '');
+            s = s.replace(/\s{2,}/g, ' ').replace(/^[\s:,\-|]+|[\s:,\-|]+$/g, '').trim();
+            return s;
         }
 
-        function parseAuftragslisteText(ocrText) {
-            if (!ocrText) return { auftragKunde: '', auftragsnummer: '' };
+        function extractAuftragsnummer(ocrText) {
             const lines = ocrText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-            let auftragsnummer = '';
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const nextLine = lines[i + 1] || '';
+
+                if (/\bauftrag\b/i.test(line) && !/auftragsliste|auftragsnr|auftragsnummer/i.test(line)) {
+                    const sameLineMatch = line.match(/\bauftrag\b\s*[:#\-]?\s*(\d{5,8})\b/i);
+                    if (sameLineMatch && sameLineMatch[1]) {
+                        return sameLineMatch[1];
+                    }
+                    const nextLineMatch = nextLine.match(/\b(\d{5,8})\b/);
+                    if (nextLineMatch && nextLineMatch[1]) {
+                        return nextLineMatch[1];
+                    }
+                }
+            }
+
+            const linesWithoutDebNr = lines
+                .filter(l => !/\b(?:debnr|deb\.?\s*nr\.?|tel|mobile|sachb|verk[aä]ufer|nr\.?\s*0?\d\b)/i.test(l))
+                .join('\n');
+
+            const sixDigitOrder = linesWithoutDebNr.match(/\b(2\d{5})\b/) || linesWithoutDebNr.match(/\b(\d{6,8})\b/);
+            return sixDigitOrder ? sixDigitOrder[1] : '';
+        }
+
+        function extractKommissionUndKunde(ocrText) {
+            const lines = ocrText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             let kommission = '';
             let kunde = '';
 
@@ -1215,54 +1236,51 @@
                 const line = lines[i];
                 const nextLine = lines[i + 1] || '';
 
-                if (!auftragsnummer) {
-                    const v = cleanLabelValue(line, ['auftrag', 'auftragsnummer', 'auftragsnr', 'auftrags nr']);
-                    const numMatch = (v || line).match(/\b(\d{5,8})\b/);
-                    if (/auftrag/i.test(line) && numMatch) {
-                        auftragsnummer = numMatch[1];
-                    } else if (/auftrag/i.test(line) && /\b(\d{5,8})\b/.test(nextLine)) {
-                        auftragsnummer = nextLine.match(/\b(\d{5,8})\b/)[1];
-                    }
-                }
-
                 if (!kommission) {
-                    const kVal = cleanLabelValue(line, ['kommission', 'komm', 'commissione']);
-                    if (kVal && !/^nr\.?\s*\d+$/i.test(kVal)) {
-                        kommission = kVal;
-                    } else if (/kommission/i.test(line) && nextLine && !/kunde|straße|strasse|ort/i.test(nextLine)) {
-                        kommission = nextLine.trim();
+                    const m = line.match(/\b(?:kommission|komm\.?|commissione)\b\s*[:#\-]?\s*(.+)$/i);
+                    if (m && m[1]) {
+                        kommission = sanitizeOrderAndCustomerField(m[1]);
+                    } else if (/^\s*kommission\s*$/i.test(line) && nextLine) {
+                        kommission = sanitizeOrderAndCustomerField(nextLine);
                     }
                 }
 
                 if (!kunde) {
-                    const cVal = cleanLabelValue(line, ['kunde', 'cliente', 'firma']);
-                    if (cVal) {
-                        kunde = cVal;
-                    } else if (/kunde/i.test(line) && nextLine && !/straße|strasse|ort|brennerstraße/i.test(nextLine)) {
-                        kunde = nextLine.trim();
+                    const m = line.match(/\b(?:kunde|cliente)\b\s*[:#\-]?\s*(.+)$/i);
+                    if (m && m[1]) {
+                        kunde = sanitizeOrderAndCustomerField(m[1]);
+                    } else if (/^\s*kunde\s*$/i.test(line) && nextLine) {
+                        kunde = sanitizeOrderAndCustomerField(nextLine);
                     }
                 }
             }
 
-            if (!auftragsnummer) {
-                const anyCode = ocrText.match(/\b(2\d{5})\b/) || ocrText.match(/\b(\d{6,8})\b/);
-                if (anyCode) auftragsnummer = anyCode[1];
+            if (!kommission) {
+                const bvLine = lines.find(l => /\bbv\s+am\s+stadtgarten\b/i.test(l));
+                if (bvLine) {
+                    kommission = sanitizeOrderAndCustomerField(bvLine.replace(/^\s*(?:kommission|komm\.?)\s*[:#\-]?\s*/i, ''));
+                }
             }
 
-            if (!kunde && /garden\s*gmbh/i.test(ocrText)) {
-                kunde = 'Garden GmbH';
-            }
-            if (!kommission && /bv\s+am\s+stadtgarten[^\n]*/i.test(ocrText)) {
-                kommission = ocrText.match(/bv\s+am\s+stadtgarten[^\n]*/i)[0].trim();
+            if (!kunde) {
+                const gmbhLine = lines.find(l => /\bgarden\s*gmbh\b/i.test(l));
+                if (gmbhLine) {
+                    kunde = sanitizeOrderAndCustomerField(gmbhLine.replace(/^\s*(?:kunde|cliente)\s*[:#\-]?\s*/i, ''));
+                }
             }
 
             const parts = [];
             if (kommission) parts.push(kommission);
             if (kunde && kunde.toLowerCase() !== kommission.toLowerCase()) parts.push(kunde);
 
+            return sanitizeOrderAndCustomerField(parts.join(' - '));
+        }
+
+        function parseAuftragslisteText(ocrText) {
+            if (!ocrText) return { auftragKunde: '', auftragsnummer: '' };
             return {
-                auftragKunde: parts.join(' - ').trim(),
-                auftragsnummer: auftragsnummer.trim()
+                auftragKunde: extractKommissionUndKunde(ocrText),
+                auftragsnummer: extractAuftragsnummer(ocrText)
             };
         }
 
@@ -1276,7 +1294,7 @@
             }
         }
 
-        function createRotatedDataUrl(img, angleDeg, maxDim = 1400) {
+        function createRotatedDataUrl(img, angleDeg, maxDim = 1500) {
             const rad = (angleDeg * Math.PI) / 180;
             const sin = Math.abs(Math.sin(rad));
             const cos = Math.abs(Math.cos(rad));
@@ -1301,7 +1319,7 @@
                 img.height * scale
             );
             ctx.restore();
-            return canvas.toDataURL('image/jpeg', 0.85);
+            return canvas.toDataURL('image/jpeg', 0.88);
         }
 
         function runOcrOnImage(imgElement, savedDataUrl, mode) {
@@ -1318,14 +1336,14 @@
                 return;
             }
 
-            if (statusEl) statusEl.innerText = "🔎 Foto wird auf Auftrag & Nummer geprüft ...";
+            if (statusEl) statusEl.innerText = "🔎 Foto wird auf Kommission, Kunde & Auftragsnummer geprüft ...";
             if (rawBox) {
                 rawBox.style.display = 'block';
                 rawBox.innerText = "Texterkennung läuft...";
             }
 
             const candidates = imgElement
-                ? [savedDataUrl, createRotatedDataUrl(imgElement, 270), createRotatedDataUrl(imgElement, 90)]
+                ? [createRotatedDataUrl(imgElement, 270), savedDataUrl, createRotatedDataUrl(imgElement, 90)]
                 : [savedDataUrl];
 
             const tryCandidate = (idx) => {
@@ -1340,12 +1358,12 @@
                         const rawText = (data && data.text ? data.text : '').trim();
                         const parsed = parseAuftragslisteText(rawText);
 
-                        if ((parsed.auftragKunde || parsed.auftragsnummer) || idx === candidates.length - 1) {
+                        if ((parsed.auftragKunde && parsed.auftragsnummer) || idx === candidates.length - 1) {
                             applyParsedOrderToForm(parsed, mode);
                             if (rawBox) rawBox.innerText = rawText || "(Kein lesbarer Text erkannt)";
                             if (statusEl) {
                                 if (parsed.auftragKunde || parsed.auftragsnummer) {
-                                    statusEl.innerText = `✅ Eingefüllt: ${parsed.auftragKunde ? 'Auftrag/Kunde: ' + parsed.auftragKunde : ''} ${parsed.auftragsnummer ? '| Nr.: ' + parsed.auftragsnummer : ''}`;
+                                    statusEl.innerText = `✅ Eingefüllt: ${parsed.auftragKunde ? 'Auftrag/Kunde: ' + parsed.auftragKunde : ''} ${parsed.auftragsnummer ? '| Auftragsnr.: ' + parsed.auftragsnummer : ''}`;
                                 } else {
                                     statusEl.innerText = "⚠️ Auftrag/Nummer nicht sicher erkannt – bitte oben direkt eintragen.";
                                 }
@@ -2622,4 +2640,4 @@
         };
     </script>
 </body>
-</html>
+    </html>
