@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubner Agenda</title>
+    
+    <meta name="apple-mobile-web-app-title" content="Rubner Agenda">
+    <meta name="application-name" content="Rubner Agenda">
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
+
+    <!-- OCR Bibliothek für Foto-Texterkennung -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <style>
+        :root {
+            --rubner-red: #B91C1C;
+            --rubner-red-dark: #881337;
+            --rubner-gray: #334155;
+            --rubner-light-red: #FEF2F2;
+            --rubner-orange: #D97706;
+            --rubner-light-orange: #FFFBEB;
+            --bg-gray: #F8FAFC;
+            --card-bg: #FFFFFF;
+            --text-dark: #0F172A;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+            --green-done: #10B981;
+            --blue-voice: #1D4ED8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-dark); padding-bottom: 95px; }
+
+        header { background: #FFFFFF; border-bottom: 3px solid var(--rubner-red); padding: 12px 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .header-content { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        
+        .brand-logo { display: flex; flex-direction: column; line-height: 0.9; }
+        .brand-rubner { font-size: 1.6rem; font-weight: 900; color: var(--rubner-red); letter-spacing: 1.5px; text-transform: uppercase; }
+        .brand-tueren { font-size: 1.1rem; font-weight: 700; color: var(--rubner-gray); margin-left: 2px; }
+        .brand-agenda { font-size: 0.75rem; font-weight: bold; background-color: var(--rubner-red); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .calendar-btn-header { background: var(--rubner-light-red); border: 1px solid var(--rubner-red); color: var(--rubner-red); padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+        .profile-bar { background: #1E293B; color: white; padding: 8px 15px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .profile-bar button { background: var(--rubner-red); color: white; border: none; padding: 4px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        .mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; background-color: #1E293B; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); border-top: 2px solid var(--rubner-red); overflow-x: auto; }
+        .mobile-nav-btn { background: none; border: none; color: #94A3B8; display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; gap: 3px; cursor: pointer; flex: 1; font-weight: bold; min-width: 50px; }
+        .mobile-nav-btn.active { color: #FFFFFF; }
+
+        main { max-width: 1100px; margin: 15px auto; padding: 0 15px; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        .card { background-color: var(--card-bg); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid var(--border-color); }
+        .card-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--rubner-red); }
+
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 6px; color: var(--rubner-gray); }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea { width: 100%; padding: 11px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.95rem; background-color: #FAFAFA; transition: border-color 0.2s; }
+        input[type="text"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus, textarea:focus { border-color: var(--rubner-red); outline: none; background-color: #FFF; }
+
+        .search-box { margin-bottom: 10px; position: relative; }
+        .search-box input { padding-left: 36px; background-color: #FFF; border: 2px solid var(--border-color); font-weight: bold; }
+        .search-box input:focus { border-color: var(--rubner-red); }
+        .search-icon { position: absolute; left: 12px; top: 13px; font-size: 1rem; color: var(--text-muted); }
+
+        .sort-box { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .sort-box label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0; white-space: nowrap; }
+
+        .btn { background-color: var(--rubner-red); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; display: inline-block; text-decoration: none; box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25); }
+        .btn:hover { background-color: #991B1B; }
+        .btn-voice { background-color: var(--blue-voice); color: white; border: none; padding: 12px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25); }
+        .btn-voice.listening { background-color: #DC2626; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+
+        .btn-secondary { background-color: #F1F5F9; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.85rem; font-weight: bold; box-shadow: none; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; }
+        .btn-send-collega { background-color: #2563EB; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-mail-action { background-color: #059669; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-toggle { background-color: #E2E8F0; color: var(--rubner-gray); border: 1px dashed var(--rubner-gray); width: 100%; padding: 9px; font-weight: bold; font-size: 0.85rem; border-radius: 8px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+        .btn-mail { background-color: #059669; color: white; padding: 12px 18px; font-size: 0.95rem; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
+        .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; border: none; cursor: pointer; }
+
+        .voice-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 0.85rem; color: #1E3A8A; }
+        .voice-transcript { margin-top: 8px; background: white; padding: 8px 10px; border-radius: 6px; border: 1px solid #DBEAFE; color: #0F172A; font-style: italic; }
+
+        .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .sub-tab-btn { flex: 1; background: #E2E8F0; border: none; padding: 9px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+        .sub-tab-btn.active { background: var(--rubner-red); color: white; }
+
+        .sketch-container { border: 1px solid var(--border-color); border-radius: 8px; background-color: #FFFFFF; position: relative; margin-top: 6px; }
+        .sketch-canvas { border-radius: 8px; width: 100%; height: 220px; touch-action: none; background: #FFFFFF; cursor: crosshair; }
+        .sketch-tools { display: flex; gap: 6px; padding: 8px; background: #F1F5F9; border-top: 1px solid var(--border-color); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; flex-wrap: wrap; }
+
+        .optional-field { display: none; margin-top: 8px; }
+        .optional-field.open { display: block; }
+
+        .leiter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        .leiter-card { background: white; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+        .leiter-card:active { transform: scale(0.97); }
+        .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: var(--rubner-light-red); }
+        .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: var(--rubner-light-orange); }
+
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; color: white; display: inline-block; margin-top: 4px; }
+        .badge-red { background-color: var(--rubner-red); }
+        .badge-green { background-color: var(--green-done); }
+        .badge-orange { background-color: var(--rubner-orange); }
+
+        .item-row { padding: 14px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .task-details-list { font-size: 0.88rem; color: #334155; margin-top: 8px; line-height: 1.5; background: #F8FAFC; padding: 10px; border-radius: 8px; border-left: 4px solid var(--rubner-red); }
+        .task-details-list div { margin-bottom: 4px; }
+        .task-meta-dates { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+        .img-preview { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 10px; object-fit: cover; border: 1px solid var(--border-color); cursor: pointer; transition: opacity 0.2s; }
+        .img-preview:hover { opacity: 0.9; }
+        .pdf-link { display: inline-block; margin-top: 8px; padding: 8px 14px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: bold; font-size: 0.85rem; border: 1px solid var(--border-color); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 2000; padding: 15px; overflow-y: auto; }
+        .modal-content { background: white; border-radius: 14px; padding: 20px; max-width: 600px; margin: 10px auto; }
+
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .cal-grid { display: grid; grid-template-columns: 35px repeat(7, 1fr); gap: 3px; text-align: center; width: 100%; }
+        .cal-day-header { font-size: 0.75rem; font-weight: bold; color: var(--text-muted); padding: 4px 0; }
+        .cal-kw-header { font-size: 0.7rem; font-weight: bold; color: var(--rubner-red); background: #F1F5F9; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+        .cal-cell { background: white; border: 1px solid var(--border-color); border-radius: 6px; height: 55px; padding: 3px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; overflow: hidden; }
+        .cal-cell:hover { background: #F8FAFC; border-color: var(--rubner-red); }
+        .cal-cell.other-month { background: #F8FAFC; color: #CBD5E1; }
+        .cal-cell.today { border: 2px solid var(--rubner-red); font-weight: bold; }
+        .cal-cell.has-event { background-color: var(--rubner-light-orange); border-color: var(--rubner-orange); }
+        .cal-day-num { font-weight: bold; text-align: right; }
+        .cal-event-dot { font-size: 0.6rem; background: var(--rubner-orange); color: white; border-radius: 3px; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+
+        #imageModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 3000; justify-content: center; align-items: center; padding: 10px; }
+        #imageModal img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+        #imageModal .close-fullscreen { position: absolute; top: 20px; right: 20px; background: white; color: black; border: none; font-size: 1.5rem; font-weight: bold; padding: 8px 14px; border-radius: 50%; cursor: pointer; }
+    </style>
+
+    <!-- FIREBASE SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyDzRnD0ZqcvAT6g1KKFRXbY5NiPqr4-B8U",
+          authDomain: "rubner-age.firebaseapp.com",
+          projectId: "rubner-age",
+          storageBucket: "rubner-age.firebasestorage.app",
+          messagingSenderId: "220830147388",
+          appId: "1:220830147388:web:dec6f8aea45d646dc0b439",
+          measurementId: "G-TWWVFK71Y0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        window.FB_db = db;
+        window.FB_ref = ref;
+        window.FB_set = set;
+        window.FB_get = get;
+        window.FB_onValue = onValue;
+
+        if (typeof window.setupRealtimeSync === "function") {
+            window.setupRealtimeSync();
+        }
+    </script>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <div class="brand-logo">
+                <div><span class="brand-rubner">RUBNER</span><span class="brand-agenda">AGENDA</span></div>
+                <div class="brand-tueren">türen</div>
+            </div>
+            <div class="header-right">
+                <button class="calendar-btn-header" onclick="openCalendarModal()">
+                    📅 <span id="headerKwDisplay">KW -</span> | <span id="currentDateDisplay">-</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="profile-bar">
+        <div>👤 Profil: <strong id="userCodeDisplay">-</strong></div>
+        <div style="display:flex; gap:6px;">
+            <button onclick="manualCloudSync()" style="background:#059669; color:white; border:none; padding:4px 8px; border-radius:4px; font-weight:bold; cursor:pointer;">☁️ Cloud Sync</button>
+            <button onclick="changeUserCode()">🔑 Ändern</button>
+        </div>
+    </div>
+
+    <main>
+        <!-- START -->
+        <section id="sec-start" class="view-section active">
+            <div class="card voice-box">
+                <div style="font-weight: bold; font-size: 1rem; margin-bottom: 6px;">🎙️ Zentrale Spracheingabe (alles auf einmal sagen)</div>
+                <div style="margin-bottom: 10px; line-height: 1.4;">
+                    Starte mit <strong>„Neubestellung …“</strong>, <strong>„Reklamation …“</strong>, <strong>„Auftrag …“</strong> oder <strong>„Soccher …“</strong> – die App wechselt automatisch in den passenden Bereich und füllt die Felder aus.
+                </div>
+                <button type="button" class="btn-voice" id="btnVoiceGlobal" onclick="startSmartVoice('global')">🎤 Alles auf einmal einsprechen</button>
+                <div id="globalVoiceStatus" style="font-size: 0.8rem; font-weight: bold;"></div>
+                <div id="globalVoiceTranscript" class="voice-transcript" style="display:none;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📅 Kalender-Eintrag / Termin hinzufügen</div>
+                <div class="form-group">
+                    <label>Datum auswählen:</label>
+                    <input type="date" id="homeEventDate">
+                </div>
+                <div class="form-group">
+                    <label>Beschreibung (z.B. Reifenwechsel):</label>
+                    <input type="text" id="homeEventText" placeholder="Terminbeschreibung...">
+                </div>
+                <div class="form-group">
+                    <label>Leiter (optional):</label>
+                    <select id="homeEventLeiter">
+                        <option value="">- Kein Leiter / Allgemein -</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="addHomeCalendarEvent()">Termin in Kalender eintragen</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📊 Übersichts-Dashboard</div>
+                <div id="statsSummary" style="font-size: 0.95rem; color: var(--text-dark); margin-bottom: 15px; line-height: 1.6;"></div>
+                <button class="btn" onclick="switchTab('agenda')">+ Neue Agenda-Aufgabe</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🔴 Offene Aufgaben & Reklamationen</div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="startSearchInput" placeholder="Suche in offenen Aufgaben (Auftrag, Nr., Text)..." oninput="renderStartOpenTasks()">
+                </div>
+                <div id="startOpenTasksList"></div>
+            </div>
+        </section>
+
+        <!-- AGENDA -->
+        <section id="sec-agenda" class="view-section">
+            <div class="card">
+                <div class="card-title">📅 Neue Aufgabe anlegen</div>
+
+                <div class="voice-box">
+                    <button type="button" class="btn-voice" id="btnVoiceAgenda" onclick="startSmartVoice('agenda')">🎤 Aufgabe einsprechen & automatisch ausfüllen</button>
+                    <div>Beispiel: <em>„Auftrag Huber, Nummer 12345, Tür Haustür Eiche, Leiter Daniel, Problem Schloss klemmt, Details muss bis Freitag fertig sein“</em></div>
+                    <div id="agendaVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Auftrag / Kunde:</label>
+                    <input type="text" id="taskAuftrag" placeholder="Auftragsbezeichnung...">
+                </div>
+
+                <div class="form-group">
+                    <label>Auftragsnummer:</label>
+                    <input type="text" id="taskAuftragsnummer" placeholder="z. B. NR-12345">
+                </div>
+
+                <div class="form-group">
+                    <label>Tür / Artikel / Beschreibung:</label>
+                    <input type="text" id="taskText" placeholder="Tür / Artikel / Bezeichnung...">
+                </div>
+
+                <button type="button" class="btn-toggle" onclick="toggleField('optLeiterAgenda')">
+                    <span>👷 Zuständiger Leiter auswählen</span> <span>▼</span>
+                </button>
+                <div id="optLeiterAgenda" class="optional-field form-group open">
+                    <label>Zuständiger Leiter:</label>
+                    <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
+                    <div id="vacationWarningAgenda" style="margin-top:5px; font-size:0.85rem;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Details:</label>
+                    <textarea id="taskDetails" rows="2" placeholder="Zusätzliche Details..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Antwort von Leiter:</label>
+                    <input type="text" id="taskAntwortLeiter" placeholder="Rückmeldung...">
+                </div>
+
+                <div class="form-group">
+                    <label>Problem:</label>
+                    <input type="text" id="taskProblem" placeholder="Beschriebenes Problem...">
+                </div>
+
+                <button type="button" class="btn-toggle" onclick="toggleField('optSketchAgenda')">
+                    <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
+                </button>
+                <div id="optSketchAgenda" class="optional-field form-group">
+                    <div class="sketch-container">
+                        <canvas id="canvasAgenda" class="sketch-canvas"></canvas>
+                        <div class="sketch-tools">
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'draw')">✏️ Freihand</button>
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'straight')">📏 Gerade Linie</button>
+                            <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasAgenda')">✨ Skizze begradigen</button>
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'erase')">🧹 Radieren</button>
+                            <button type="button" class="btn-danger" onclick="clearSketch('canvasAgenda')">🗑️ Leeren</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 10px;">
+                    <label>Foto oder PDF hinzufügen (mit automatischer Text-Erkennung für Kunde & Nr.):</label>
+                    <input type="file" id="taskFile" accept="image/*,application/pdf" capture="environment" onchange="handleFileUpload(event, 'new')">
+                    <div id="filePreview"></div>
+                    <div id="newOcrStatus" style="font-size: 0.82rem; color: var(--blue-voice); font-weight: bold; margin-top: 4px;"></div>
+                </div>
+
+                <button class="btn" onclick="addAgendaTask()">Aufgabe Speichern</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📋 Aufgaben-Übersicht</div>
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" id="btnFilterAgendaOffen" onclick="setAgendaFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterAgendaErledigt" onclick="setAgendaFilter('erledigt')">🟢 Erledigt</button>
+                </div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="agendaSearchInput" placeholder="Suche in Aufgaben..." oninput="renderTasks()">
+                </div>
+                <div class="sort-box">
+                    <label>Sortieren nach:</label>
+                    <select id="agendaSortSelect" onchange="renderTasks()">
+                        <option value="date">📅 Datum (Neueste zuerst)</option>
+                        <option value="nummer">🔢 Kommission / Nummer</option>
+                        <option value="alpha">🔤 Alphabetisch (Auftrag)</option>
+                    </select>
+                </div>
+                <div id="agendaList"></div>
+            </div>
+        </section>
+
+        <!-- REKLAMATION & NEUBESTELLUNG -->
+        <section id="sec-reklamation" class="view-section">
+            <div class="card">
+                <div class="card-title">📦 Reklamation / Neubestellung erfassen</div>
+
+                <div class="voice-box">
+                    <button type="button" class="btn-voice" id="btnVoiceRekl" onclick="startSmartVoice('reklamation')">🎤 Neubestellung / Reklamation einsprechen</button>
+                    <div>Beispiel: <em>„Neubestellung, Kunde Huber, Kommission 12345, Tür Haustür Eiche A12, Leiter Daniel, Grund Bandseite falsch gebohrt“</em></div>
+                    <div id="reklVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Art auswählen:</label>
+                    <select id="reklType">
+                        <option value="neubestellung">🆕 Neubestellung</option>
+                        <option value="reklamation">📦 Reklamation</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Kunde / Projekt (Cliente):</label>
+                    <input type="text" id="reklAuftrag" placeholder="Auftragsbezeichnung / Kunde...">
+                </div>
+
+                <div class="form-group">
+                    <label>Kommission / Auftragsnr. (Commissione):</label>
+                    <input type="text" id="reklNummer" placeholder="z. B. NR-12345">
+                </div>
+
+                <div class="form-group">
+                    <label>Tür / Artikel / Bezeichnung:</label>
+                    <input type="text" id="reklTitel" placeholder="z. B. Porta A12 / Defektes Teil">
+                </div>
+
+                <button type="button" class="btn-toggle" onclick="toggleField('optLeiterRekl')">
+                    <span>👷 Zuständiger Leiter auswählen</span> <span>▼</span>
+                </button>
+                <div id="optLeiterRekl" class="optional-field form-group open">
+                    <label>Zuständiger Leiter:</label>
+                    <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
+                    <div id="vacationWarningRekl" style="margin-top:5px; font-size:0.85rem;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Grund / Details (Motivo):</label>
+                    <textarea id="reklDetails" rows="3" placeholder="Mengen, Maße, Fehlerbeschreibung / Motivo..."></textarea>
+                </div>
+
+                <button type="button" class="btn-toggle" onclick="toggleField('optSketchRekl')">
+                    <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
+                </button>
+                <div id="optSketchRekl" class="optional-field form-group">
+                    <div class="sketch-container">
+                        <canvas id="canvasRekl" class="sketch-canvas"></canvas>
+                        <div class="sketch-tools">
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'draw')">✏️ Freihand</button>
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'straight')">📏 Gerade Linie</button>
+                            <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasRekl')">✨ Skizze begradigen</button>
+                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'erase')">🧹 Radieren</button>
+                            <button type="button" class="btn-danger" onclick="clearSketch('canvasRekl')">🗑️ Leeren</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 10px;">
+                    <label>Foto oder PDF anfügen (mit automatischer Text-Erkennung für Kunde & Kommission):</label>
+                    <input type="file" id="reklFile" accept="image/*,application/pdf" capture="environment" onchange="handleFileUpload(event, 'rekl')">
+                    <div id="reklFilePreview"></div>
+                    <div id="reklOcrStatus" style="font-size: 0.82rem; color: var(--blue-voice); font-weight: bold; margin-top: 4px;"></div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                    <button class="btn" onclick="addReklamation(false)">📦 Speichern</button>
+                    <button class="btn-mail" onclick="sendReklamationDirectMail()">📧 Als Mail vorbereiten & öffnen</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📦 Reklamationen & Neubestellungen Übersicht</div>
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" id="btnFilterReklOffen" onclick="setReklFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterReklErledigt" onclick="setReklFilter('erledigt')">🟢 Erledigt</button>
+                </div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="reklSearchInput" placeholder="Suchen nach Kunde, Nr., Artikel, Leiter..." oninput="renderReklamationen()">
+                </div>
+                <div class="sort-box">
+                    <label>Sortieren nach:</label>
+                    <select id="reklSortSelect" onchange="renderReklamationen()">
+                        <option value="date">📅 Datum (Neueste zuerst)</option>
+                        <option value="nummer">🔢 Kommission / Nummer</option>
+                        <option value="alpha">🔤 Alphabetisch (Kunde)</option>
+                    </select>
+                </div>
+                <div id="reklamationList"></div>
+            </div>
+        </section>
+
+        <!-- SOCCHER -->
+        <section id="sec-soccher" class="view-section">
+            <div class="card">
+                <div class="card-title">🪵 Soccher Bestellung & Archiv</div>
+
+                <div class="voice-box">
+                    <button type="button" class="btn-voice" id="btnVoiceSoccher" onclick="startSmartVoice('soccher')">🎤 Soccher-Element einsprechen</button>
+                    <div>Beispiel: <em>„Soccher Platte Rovere 19mm 20 Stück Länge 2000 Breite 600 Kunde Huber“</em></div>
+                    <div id="soccherVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Kategorie:</label>
+                    <select id="soccherCategory" onchange="toggleSoccherCategoryFields()">
+                        <option value="platten">Platten (Pannelli)</option>
+                        <option value="mostre">Mostre (Verkleidungen)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Bestelltyp / Art:</label>
+                    <select id="soccherOrderType">
+                        <option value="normale">Normale Bestellung</option>
+                        <option value="dringend">Dringende Elemente (Urgente)</option>
+                        <option value="muster">Muster (Verniciatura)</option>
+                    </select>
+                </div>
+
+                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                        <input type="checkbox" id="soccherHasClient" onchange="toggleClientInput()" style="width: 20px; height: 20px; cursor: pointer;" checked>
+                        <label for="soccherHasClient" style="margin-bottom: 0; cursor: pointer;">Kunde / Kommission (Allgemein für Bestellung)</label>
+                    </div>
+                    <div class="form-group" id="clientInputGroup" style="margin-bottom: 0;">
+                        <label>Allgemeiner Kunde / Kommission:</label>
+                        <input type="text" id="soccherClient" placeholder="Name oder Kommission...">
+                    </div>
+                </div>
+
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 14px 0;">
+
+                <div style="font-weight: bold; color: var(--rubner-red); margin-bottom: 10px;" id="soccherItemHeading">Platte hinzufügen:</div>
+
+                <div class="form-group">
+                    <label>Holzart (Legno):</label>
+                    <div style="display: flex; gap: 6px;">
+                        <select id="soccherWood" style="flex:1;"></select>
+                        <button class="btn-secondary" onclick="addCustomOption('soccher_woods', 'Neuen Holztyp eingeben:')" title="Hinzufügen">+ Neu</button>
+                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_woods')" title="Aktuelles Holz löschen">- Löschen</button>
+                    </div>
+                </div>
+
+                <div id="mostreBaseGroup" style="display: none;">
+                    <div class="form-group">
+                        <label>Trägematerial (Träger):</label>
+                        <div style="display: flex; gap: 6px;">
+                            <select id="soccherMostreBase" style="flex:1;"></select>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_bases', 'Neues Trägematerial eingeben:')" title="Hinzufügen">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_bases')" title="Aktuelles Trägematerial löschen">- Löschen</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="plattenTypeGroup">
+                    <div class="form-group">
+                        <label>Plattentyp:</label>
+                        <div style="display: flex; gap: 6px;">
+                            <select id="soccherType" style="flex:1;"></select>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_types', 'Neuen Plattentyp eingeben:')" title="Hinzufügen">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_types')" title="Aktuellen Plattentyp löschen">- Löschen</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Dicke:</label>
+                    <div style="display: flex; gap: 6px;">
+                        <select id="soccherThickness" style="flex:1;"></select>
+                        <button class="btn-secondary" onclick="addCustomOption('soccher_thicknesses', 'Neue Dicke eingeben:')" title="Hinzufügen">+ Neu</button>
+                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_thicknesses')" title="Aktuelle Dicke löschen">- Löschen</button>
+                    </div>
+                </div>
+
+                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <div style="font-weight: bold; font-size: 0.85rem; color: var(--rubner-gray); margin-bottom: 10px;">Menge, Maße & Liefertermin:</div>
+                    <div class="form-group">
+                        <label>Stückzahl (Anzahl / Pezzi):</label>
+                        <input type="text" id="soccherStueckVal" placeholder="z.B. 45 pz.">
+                    </div>
+                    <div class="form-group">
+                        <label>Länge (Lunghezza):</label>
+                        <input type="text" id="soccherLengthVal" placeholder="z.B. 2300 mm">
+                    </div>
+                    <div class="form-group">
+                        <label>Breite (Larghezza):</label>
+                        <input type="text" id="soccherWidthVal" placeholder="z.B. 80 mm">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Data consegna stimata (Geschätztes Lieferdatum):</label>
+                        <input type="date" id="soccherDeliveryDate">
+                    </div>
+                </div>
+
+                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Kunde / Kommission für dieses spezifische Element (optional):</label>
+                        <input type="text" id="soccherItemClient" placeholder="Nur wenn abweichend vom Gesamtauftrag...">
+                    </div>
+                </div>
+
+                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Zusatzinfo / Typ (z.B. T zarge spezial, G-Zarge):</label>
+                        <div style="display: flex; gap: 6px; margin-top: 6px;">
+                            <select id="soccherCustomNoteSelect" style="flex:1;" onchange="document.getElementById('soccherCustomNote').value = this.value;"></select>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_notes', 'Neuen Typ / Zusatzinfo eingeben:')" title="Hinzufügen">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_notes')" title="Aktuellen Typ löschen">- Löschen</button>
+                        </div>
+                        <input type="text" id="soccherCustomNote" placeholder="Oder manuell eintragen..." style="margin-top: 8px;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Zusätzliche Details (optional):</label>
+                    <input type="text" id="soccherDetails" placeholder="z.B. zusätzliche Notizen...">
+                </div>
+
+                <button class="btn-secondary" style="width:100%; margin-bottom: 15px; background-color: #E2E8F0;" onclick="addSoccherItemToCart()">➕ Weiteres Element zur Bestellung hinzufügen</button>
+
+                <div style="font-weight: bold; margin-bottom: 8px;">Aktuelle Elemente in dieser Bestellung:</div>
+                <div id="soccherCartList" style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 15px; min-height: 50px; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Noch keine Elemente hinzugefügt.</span>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-direction: column; margin-bottom: 20px;">
+                    <button class="btn" onclick="saveSoccherOrder()">💾 Bestellung Speichern</button>
+                    <button class="btn-mail" onclick="sendSoccherMail()">📧 Bestellung als Mail senden</button>
+                </div>
+
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 20px 0;">
+
+                <div class="card-title" style="font-size: 1rem;">📂 Gespeicherte Soccher-Bestellungen</div>
+                <div id="savedSoccherOrdersList"></div>
+            </div>
+        </section>
+
+        <!-- LEITER -->
+        <section id="sec-leiter" class="view-section">
+            <div class="card">
+                <div class="card-title">
+                    <span>👷 Leiter-Übersicht</span>
+                    <button class="btn btn-secondary" onclick="promptAddLeiter()">+ Neu</button>
+                </div>
+                <div class="leiter-grid" id="leiterGrid"></div>
+            </div>
+
+            <div class="card" id="leiterDetailCard" style="display:none;">
+                <div class="card-title">
+                    <span id="selectedLeiterTitle">Aufgaben</span>
+                    <button class="btn btn-secondary" onclick="closeLeiterDetail()">Schließen</button>
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <button class="btn btn-secondary" onclick="openVacationModal(currentSelectedLeiter)">🏖️ Urlaub & Zeiten eingeben</button>
+                </div>
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" id="btnFilterLeiterOffen" onclick="setLeiterFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterLeiterErledigt" onclick="setLeiterFilter('erledigt')">🟢 Erledigt</button>
+                </div>
+                <div class="sort-box">
+                    <label>Sortieren nach:</label>
+                    <select id="leiterSortSelect" onchange="if(currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter)">
+                        <option value="date">📅 Datum (Neueste zuerst)</option>
+                        <option value="nummer">🔢 Kommission / Nummer</option>
+                        <option value="alpha">🔤 Alphabetisch</option>
+                    </select>
+                </div>
+                <div id="leiterTaskList"></div>
+            </div>
+        </section>
+
+        <!-- MAIL VORLAGEN & ARCHIV -->
+        <section id="sec-mail" class="view-section">
+            <div class="card">
+                <div class="card-title">✉️ Mail-Vorlagen & Editor</div>
+                
+                <div class="form-group">
+                    <label>Vorlage auswählen:</label>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="mailTemplateSelect" onchange="loadMailTemplate()" style="flex: 1;"></select>
+                        <button class="btn-danger" id="deleteTemplateBtn" onclick="deleteCurrentTemplate()" style="display: none;">🗑️</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Betreff:</label>
+                    <input type="text" id="mailSubject" placeholder="Betreff eingeben...">
+                </div>
+
+                <div class="form-group">
+                    <label>Nachrichtentext:</label>
+                    <textarea id="mailBody" rows="8" placeholder="Nachricht..." style="width:100%; padding:11px; border:1px solid var(--border-color); border-radius:8px; font-size:0.95rem;"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Foto oder PDF für Mail anfügen (Vorschau):</label>
+                    <input type="file" id="mailFile" accept="image/*,application/pdf" onchange="handleMailFile(event)">
+                    <div id="mailFilePreview"></div>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-direction: column; margin-bottom: 15px;">
+                    <button class="btn" onclick="copyMailText()">📋 Text kopieren & im Archiv speichern</button>
+                    <a id="mailtoLink" class="btn-mail" style="text-align:center;" href="#" target="_blank" onclick="archiveCurrentMail()">📧 In Mail-App öffnen & speichern</a>
+                </div>
+
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 15px 0;">
+
+                <div style="background: var(--rubner-light-red); padding: 12px; border-radius: 8px; border: 1px dashed var(--rubner-red);">
+                    <div style="font-weight: bold; font-size: 0.9rem; color: var(--rubner-red); margin-bottom: 8px;">💾 Aktuellen Text als neue Vorlage speichern:</div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="newTemplateName" placeholder="Vorlagen-Name (z. B. Lieferant X)..." style="flex: 1;">
+                        <button class="btn-secondary" onclick="saveAsNewTemplate()">Speichern</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🔍 E-Mail Archiv & Suche (Platten, Neubestellungen, etc.)</div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="mailSearchInput" placeholder="Suche in E-Mails (Wort, Nummer, Kunde)..." oninput="renderMailArchive()">
+                </div>
+                <div id="mailArchiveList" style="margin-top: 10px;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODALS -->
+    <div id="calendarModal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <div class="cal-header">
+                <div>
+                    <button class="btn-secondary" onclick="changeCalendarMonth(-1)">◀</button>
+                    <strong id="calMonthTitle" style="margin: 0 10px; font-size: 1.05rem;">Oktober 2026</strong>
+                    <button class="btn-secondary" onclick="changeCalendarMonth(1)">▶</button>
+                </div>
+                <button class="btn-secondary" onclick="closeCalendarModal()">X Schließen</button>
+            </div>
+            <div class="cal-grid" id="calGridContainer"></div>
+        </div>
+    </div>
+
+    <div id="dayEventModal" class="modal">
+        <div class="modal-content">
+            <div class="card-title">
+                <span id="dayModalTitle">🗓️ Einträge für Datum</span>
+                <button class="btn-secondary" onclick="closeDayEventModal()">X</button>
+            </div>
+            <input type="hidden" id="selectedCalDate">
+            <div id="dayEventsList" style="margin-bottom: 15px; max-height: 220px; overflow-y: auto;"></div>
+            <div style="background: #F1F5F9; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                <div style="font-weight: bold; font-size: 0.85rem; color: var(--rubner-gray); margin-bottom: 8px;">+ Neuen Eintrag hinzufügen:</div>
+                <div class="form-group"><input type="text" id="calEventText" placeholder="Beschreibung..."></div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <select id="calEventLeiter"><option value="">- Kein Leiter / Allgemein -</option></select>
+                </div>
+                <button class="btn" onclick="addCalendarEvent()">Eintrag Hinzufügen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageModal" onclick="closeImageModal()">
+        <button class="close-fullscreen">&times;</button>
+        <img id="fullscreenImg" src="" alt="Vollbild Vorschau">
+    </div>
+
+    <div id="vacationModal" class="modal">
+        <div class="modal-content">
+            <div class="card-title">
+                <span id="vacationModalTitle">🏖️ Urlaub verwalten</span>
+                <button class="btn-secondary" onclick="closeVacationModal()">X</button>
+            </div>
+            <input type="hidden" id="vacationLeiterName">
+            <div class="form-group"><label>Urlaub von (Datum):</label><input type="date" id="vacationStart"></div>
+            <div class="form-group"><label>Ab Uhrzeit:</label><input type="time" id="vacationStartTime"></div>
+            <div class="form-group"><label>Urlaub bis (Datum):</label><input type="date" id="vacationEnd"></div>
+            <div class="form-group"><label>Bis Uhrzeit:</label><input type="time" id="vacationEndTime"></div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn" onclick="saveLeiterVacation()">Speichern</button>
+                <button class="btn-danger" onclick="clearLeiterVacation()">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="card-title">
+                <span>✏️ Bearbeiten</span>
+                <button class="btn-secondary" onclick="closeEditModal()">X</button>
+            </div>
+            <input type="hidden" id="editTaskId">
+            <div class="form-group"><label>Auftrag / Kunde:</label><input type="text" id="editTaskAuftrag"></div>
+            <div class="form-group"><label>Auftragsnummer:</label><input type="text" id="editTaskAuftragsnummer"></div>
+            <div class="form-group"><label>Tür / Artikel / Beschreibung:</label><input type="text" id="editTaskText"></div>
+            <div class="form-group"><label>Zuständiger Leiter:</label><select id="editTaskLeiter"></select></div>
+            <div class="form-group"><label>Details:</label><textarea id="editTaskDetails" rows="2"></textarea></div>
+            <div class="form-group"><label>Antwort von Leiter:</label><input type="text" id="editTaskAntwortLeiter"></div>
+            <div class="form-group"><label>Problem:</label><input type="text" id="editTaskProblem"></div>
+            <div class="form-group">
+                <label>✏️ Skizze bearbeiten / neu zeichnen:</label>
+                <div class="sketch-container">
+                    <canvas id="canvasEdit" class="sketch-canvas"></canvas>
+                    <div class="sketch-tools">
+                        <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'draw')">✏️ Freihand</button>
+                        <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'straight')">📏 Gerade Linie</button>
+                        <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasEdit')">✨ Skizze begradigen</button>
+                        <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'erase')">🧹 Radieren</button>
+                        <button type="button" class="btn-danger" onclick="clearSketch('canvasEdit')">🗑️ Leeren</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group"><label>Foto oder PDF ändern / hinzufügen:</label><input type="file" id="editTaskFile" accept="image/*,application/pdf" onchange="handleFileUpload(event, 'edit')"><div id="editFilePreview"></div></div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn" onclick="saveTaskEdit()">Änderungen speichern</button>
+                <button class="btn-danger" onclick="deleteTask()">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="soccherEditModal" class="modal">
+        <div class="modal-content">
+            <div class="card-title">
+                <span>🪵 Soccher Bestellung bearbeiten</span>
+                <button class="btn-secondary" onclick="closeSoccherEditModal()">X</button>
+            </div>
+            <input type="hidden" id="editSoccherId">
+            <div class="form-group"><label>Kunde / Kommission:</label><input type="text" id="editSoccherClient"></div>
+            <div class="form-group">
+                <label>Bestelltyp:</label>
+                <select id="editSoccherOrderType">
+                    <option value="normale">Normale Bestellung</option>
+                    <option value="dringend">Dringende Elemente (Urgente)</option>
+                    <option value="muster">Muster (Verniciatura)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Details / Elemente (JSON/Text):</label>
+                <textarea id="editSoccherContent" rows="5" style="width:100%; padding:11px; border:1px solid var(--border-color); border-radius:8px; font-size:0.95rem;"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn" onclick="saveSoccherEdit()">Änderungen speichern</button>
+                <button class="btn-danger" onclick="deleteSoccherOrder()">Bestellung löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE NAVIGATION -->
+    <div class="mobile-nav">
+        <button class="mobile-nav-btn active" id="btn-start" onclick="switchTab('start')"><span>🏠</span>Start</button>
+        <button class="mobile-nav-btn" id="btn-agenda" onclick="switchTab('agenda')"><span>📅</span>Agenda</button>
+        <button class="mobile-nav-btn" id="btn-reklamation" onclick="switchTab('reklamation')"><span>📦</span>Reklamation</button>
+        <button class="mobile-nav-btn" id="btn-soccher" onclick="switchTab('soccher')"><span>🪵</span>Soccher</button>
+        <button class="mobile-nav-btn" id="btn-leiter" onclick="switchTab('leiter')"><span>👷</span>Leiter</button>
+        <button class="mobile-nav-btn" id="btn-mail" onclick="switchTab('mail')"><span>✉️</span>Mail</button>
+    </div>
+
+    <script>
+        const DEFAULT_LEITER = ["Daniel", "Richard", "Fabian", "Patrick", "Florian", "Robert", "Roland", "Markus", "Georg", "Stefan Putzer", "Karin", "Stefan Dorfmann"];
+        const DEFAULT_TEMPLATES = {
+            standard: { name: "Standard-Bericht", subject: "Tagesbericht / Agenda", body: "Hallo,\n\nhier ist der aktuelle Bericht der Agenda-Aufgaben.\n\nMit freundlichen Grüßen", custom: false },
+            urgent: { name: "Dringende Meldung", subject: "⚠️ Dringende Aufgabe / Meldung", body: "Hallo,\n\nzu folgender Aufgabe wird um unmittelbare Beachtung gebeten:\n\nMit freundlichen Grüßen", custom: false },
+            neubestellung: { name: "Nuova Porta / Neubestellung", subject: "Nuova Porta / Neubestellung", body: "Salve\n\nMi serve la porta: \ncommissione:\ncliente:             \nnuova\n\nMotivo:\n\nGrazie e saluti", custom: false },
+            reklamation: { name: "Reklamation Mail", subject: "📦 Reklamation", body: "Hallo,\n\nanbei übersende ich die Details zu einer Reklamation:\n\nMit freundlichen Grüßen", custom: false },
+            weekly: { name: "Wochenzusammenfassung", subject: "Wochenzusammenfassung Agenda", body: "Hallo,\n\nanbei die Übersicht der offenen und erledigten Aufgaben dieser Woche.\n\nMit freundlichen Grüßen", custom: false }
+        };
+
+        const DEFAULT_SOCCHER_WOODS = ["rovere con nodi", "rovere", "abete", "larice", "noce", "faggio", "acero"];
+        const DEFAULT_SOCCHER_TYPES = ["listellare", "trucciolare", "massiccio"];
+        const DEFAULT_SOCCHER_THICKNESSES = ["5mm", "8mm", "13mm", "15mm", "19mm", "25mm", "30mm", "38mm"];
+        const DEFAULT_SOCCHER_BASES = ["massiccio", "listellare"];
+        const DEFAULT_SOCCHER_NOTES = ["T zarge spezial", "G-Zarge", "Standard"];
+
+        let currentUserCode = localStorage.getItem('agenda_user_code') || '';
+        if (!currentUserCode) {
+            currentUserCode = prompt("Bitte Profil-Code eingeben (z.B. raimund, daniel, fabian):", "raimund");
+            if (!currentUserCode) currentUserCode = "default";
+            currentUserCode = currentUserCode.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+            localStorage.setItem('agenda_user_code', currentUserCode);
+        }
+
+        let isApplyingRemoteData = false;
+        let realtimeUnsubscribe = null;
+
+        function mergeLeiterLists(remoteList) {
+            const combined = new Set([...DEFAULT_LEITER]);
+            if (Array.isArray(remoteList)) {
+                remoteList.forEach(name => {
+                    if (name && String(name).trim() !== "") {
+                        combined.add(String(name).trim());
+                    }
+                });
+            } else if (remoteList && typeof remoteList === "object") {
+                Object.values(remoteList).forEach(name => {
+                    if (name && String(name).trim() !== "") {
+                        combined.add(String(name).trim());
+                    }
+                });
+            }
+            return Array.from(combined).sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+        }
+
+        function getSortedLeiterList() {
+            return mergeLeiterLists(leiterList);
+        }
+
+        function changeUserCode() {
+            let newCode = prompt("Neuen Profil / Agenda Code eingeben:", currentUserCode);
+            if (newCode && newCode.trim() !== '') {
+                currentUserCode = newCode.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+                localStorage.setItem('agenda_user_code', currentUserCode);
+                document.getElementById('userCodeDisplay').innerText = currentUserCode;
+                loadLocalData();
+                setupRealtimeSync();
+            }
+        }
+
+        let leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')));
+        let leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
+        let calendarEvents = JSON.parse(localStorage.getItem('rubner_calendar_events')) || {};
+        let tasks = [];
+        let soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
+        let mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
+        let customTemplates = JSON.parse(localStorage.getItem('rubner_custom_templates')) || {};
+
+        let soccherWoods = JSON.parse(localStorage.getItem('rubner_soccher_woods')) || DEFAULT_SOCCHER_WOODS;
+        let soccherTypes = JSON.parse(localStorage.getItem('rubner_soccher_types')) || DEFAULT_SOCCHER_TYPES;
+        let soccherThicknesses = JSON.parse(localStorage.getItem('rubner_soccher_thicknesses')) || DEFAULT_SOCCHER_THICKNESSES;
+        let soccherBases = JSON.parse(localStorage.getItem('rubner_soccher_bases')) || DEFAULT_SOCCHER_BASES;
+        let soccherNotes = JSON.parse(localStorage.getItem('rubner_soccher_notes')) || DEFAULT_SOCCHER_NOTES;
+        let soccherCart = [];
+
+        let agendaFilterState = 'offen';
+        let reklFilterState = 'offen';
+        let leiterFilterState = 'offen';
+
+        let newFileData = { type: '', data: '', name: '' };
+        let reklFileData = { type: '', data: '', name: '' };
+        let editFileData = { type: '', data: '', name: '' };
+        let currentSelectedLeiter = null;
+        let mailFileName = "";
+        let currentCalDate = new Date();
+
+        // --- SPRACHEINGABE & AUTOMATISCHE ZUORDNUNG ---
+        function findMatchingLeiter(text) {
+            const lower = text.toLowerCase();
+            const allLeiter = getSortedLeiterList();
+            for (const name of allLeiter) {
+                if (lower.includes(name.toLowerCase())) {
+                    return name;
+                }
+            }
+            return null;
+        }
+
+        function extractByKeywords(text, keywordMap) {
+            const found = {};
+            const lower = text.toLowerCase();
+            const positions = [];
+
+            for (const [fieldKey, keywords] of Object.entries(keywordMap)) {
+                for (const kw of keywords) {
+                    const regex = new RegExp(`(?:^|\\s|,|;|:)${kw}(?:\\s|:|$)`, 'i');
+                    const match = regex.exec(text);
+                    if (match) {
+                        const startIdx = match.index + match[0].toLowerCase().indexOf(kw.toLowerCase());
+                        positions.push({
+                            fieldKey,
+                            kwLen: kw.length,
+                            startIdx
+                        });
+                        break;
+                    }
+                }
+            }
+
+            positions.sort((a, b) => a.startIdx - b.startIdx);
+
+            for (let i = 0; i < positions.length; i++) {
+                const curr = positions[i];
+                const next = positions[i + 1];
+                const valStart = curr.startIdx + curr.kwLen;
+                const valEnd = next ? next.startIdx : text.length;
+                let value = text.slice(valStart, valEnd).replace(/^[\s:,-]+|[\s,;]+$/g, '').trim();
+                if (value && !found[curr.fieldKey]) {
+                    found[curr.fieldKey] = value;
+                }
+            }
+            return found;
+        }
+
+        function applyVoiceToAgenda(transcript) {
+            const parsed = extractByKeywords(transcript, {
+                auftrag: ['auftrag', 'kunde', 'cliente'],
+                nummer: ['auftragsnummer', 'kommission', 'commissione', 'nummer', 'nr'],
+                text: ['tür', 'tuer', 'artikel', 'bezeichnung', 'porta'],
+                leiter: ['leiter', 'zuständig', 'zustaendig'],
+                problem: ['problem', 'fehler', 'störung', 'stoerung'],
+                antwort: ['antwort', 'rückmeldung', 'rueckmeldung'],
+                details: ['details', 'grund', 'motivo', 'notiz', 'info']
+            });
+
+            if (parsed.auftrag) document.getElementById('taskAuftrag').value = parsed.auftrag;
+            if (parsed.nummer) document.getElementById('taskAuftragsnummer').value = parsed.nummer;
+            if (parsed.text) document.getElementById('taskText').value = parsed.text;
+            if (parsed.problem) document.getElementById('taskProblem').value = parsed.problem;
+            if (parsed.antwort) document.getElementById('taskAntwortLeiter').value = parsed.antwort;
+            if (parsed.details) document.getElementById('taskDetails').value = parsed.details;
+
+            const matchedLeiter = findMatchingLeiter(parsed.leiter || transcript);
+            if (matchedLeiter) {
+                document.getElementById('optLeiterAgenda').classList.add('open');
+                document.getElementById('taskLeiter').value = matchedLeiter;
+                checkLeiterVacationWarning(matchedLeiter, 'vacationWarningAgenda');
+            }
+
+            if (!parsed.auftrag && !parsed.text && !parsed.details) {
+                document.getElementById('taskDetails').value = transcript;
+            }
+        }
+
+        function applyVoiceToReklamation(transcript) {
+            const lower = transcript.toLowerCase();
+            const reklSelect = document.getElementById('reklType');
+            if (lower.includes('neubestellung') || lower.includes('nuova')) {
+                reklSelect.value = 'neubestellung';
+            } else if (lower.includes('reklamation') || lower.includes('reklamiert')) {
+                reklSelect.value = 'reklamation';
+            }
+
+            const parsed = extractByKeywords(transcript, {
+                auftrag: ['kunde', 'auftrag', 'projekt', 'cliente'],
+                nummer: ['kommission', 'commissione', 'auftragsnummer', 'nummer', 'nr'],
+                titel: ['tür', 'tuer', 'artikel', 'bezeichnung', 'porta'],
+                leiter: ['leiter', 'zuständig', 'zustaendig'],
+                details: ['grund', 'motivo', 'details', 'fehler', 'beschreibung']
+            });
+
+            if (parsed.auftrag) document.getElementById('reklAuftrag').value = parsed.auftrag;
+            if (parsed.nummer) document.getElementById('reklNummer').value = parsed.nummer;
+            if (parsed.titel) document.getElementById('reklTitel').value = parsed.titel;
+            if (parsed.details) document.getElementById('reklDetails').value = parsed.details;
+
+            const matchedLeiter = findMatchingLeiter(parsed.leiter || transcript);
+            if (matchedLeiter) {
+                document.getElementById('optLeiterRekl').classList.add('open');
+                document.getElementById('reklLeiter').value = matchedLeiter;
+                checkLeiterVacationWarning(matchedLeiter, 'vacationWarningRekl');
+            }
+
+            if (!parsed.auftrag && !parsed.titel && !parsed.details) {
+                document.getElementById('reklDetails').value = transcript;
+            }
+        }
+
+        function applyVoiceToSoccher(transcript) {
+            const lower = transcript.toLowerCase();
+            const catSel = document.getElementById('soccherCategory');
+            if (lower.includes('mostra') || lower.includes('mostre') || lower.includes('verkleidung')) {
+                catSel.value = 'mostre';
+            } else {
+                catSel.value = 'platten';
+            }
+            toggleSoccherCategoryFields();
+
+            const woodSel = document.getElementById('soccherWood');
+            for (const opt of woodSel.options) {
+                if (lower.includes(opt.value.toLowerCase())) {
+                    woodSel.value = opt.value;
+                    break;
+                }
+            }
+
+            const thickSel = document.getElementById('soccherThickness');
+            const thickMatch = lower.match(/(\d+)\s*(?:mm|millimeter)/);
+            if (thickMatch) {
+                const candidate = thickMatch[1] + 'mm';
+                const foundOpt = Array.from(thickSel.options).find(o => o.value === candidate);
+                if (foundOpt) thickSel.value = foundOpt.value;
+            }
+
+            const qtyMatch = lower.match(/(\d+)\s*(?:stück|stueck|pz|pezzi)/);
+            if (qtyMatch) document.getElementById('soccherStueckVal').value = qtyMatch[1];
+
+            const lenMatch = lower.match(/(?:länge|laenge|lunghezza)\s*(\d+)/);
+            if (lenMatch) document.getElementById('soccherLengthVal').value = lenMatch[1] + ' mm';
+
+            const widMatch = lower.match(/(?:breite|larghezza)\s*(\d+)/);
+            if (widMatch) document.getElementById('soccherWidthVal').value = widMatch[1] + ' mm';
+
+            const parsed = extractByKeywords(transcript, {
+                client: ['kunde', 'kommission', 'cliente'],
+                details: ['details', 'notiz', 'zusatz']
+            });
+            if (parsed.client) {
+                document.getElementById('soccherHasClient').checked = true;
+                document.getElementById('clientInputGroup').style.display = 'block';
+                document.getElementById('soccherClient').value = parsed.client;
+            }
+            if (parsed.details) document.getElementById('soccherDetails').value = parsed.details;
+        }
+
+        function startSmartVoice(targetMode) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Dein Browser unterstützt die direkte Spracheingabe hier nicht. Nutze am besten das Mikrofon auf deiner Tastatur oder öffne die Seite über https:// in Chrome.");
+                return;
+            }
+
+            const btnMap = {
+                global: 'btnVoiceGlobal',
+                agenda: 'btnVoiceAgenda',
+                reklamation: 'btnVoiceRekl',
+                soccher: 'btnVoiceSoccher'
+            };
+            const statusMap = {
+                global: 'globalVoiceStatus',
+                agenda: 'agendaVoiceStatus',
+                reklamation: 'reklVoiceStatus',
+                soccher: 'soccherVoiceStatus'
+            };
+
+            const btn = document.getElementById(btnMap[targetMode]);
+            const statusEl = document.getElementById(statusMap[targetMode]);
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'de-DE';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            if (btn) btn.classList.add('listening');
+            if (statusEl) statusEl.innerText = "🎤 Höre zu ... bitte jetzt sprechen.";
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                if (statusEl) statusEl.innerText = "✅ Erkannt & eingefüllt!";
+
+                if (targetMode === 'global') {
+                    const box = document.getElementById('globalVoiceTranscript');
+                    if (box) {
+                        box.style.display = 'block';
+                        box.innerText = `„${transcript}“`;
+                    }
+                    const lower = transcript.toLowerCase();
+                    if (lower.includes('neubestellung') || lower.includes('reklamation')) {
+                        switchTab('reklamation');
+                        applyVoiceToReklamation(transcript);
+                    } else if (lower.includes('soccher') || lower.includes('platte') || lower.includes('mostra')) {
+                        switchTab('soccher');
+                        applyVoiceToSoccher(transcript);
+                    } else {
+                        switchTab('agenda');
+                        applyVoiceToAgenda(transcript);
+                    }
+                } else if (targetMode === 'agenda') {
+                    applyVoiceToAgenda(transcript);
+                } else if (targetMode === 'reklamation') {
+                    applyVoiceToReklamation(transcript);
+                } else if (targetMode === 'soccher') {
+                    applyVoiceToSoccher(transcript);
+                }
+            };
+
+            recognition.onerror = (err) => {
+                if (statusEl) statusEl.innerText = "⚠️ Spracheingabe nicht gestartet (" + err.error + "). Prüfe Mikrofonrechte und https://.";
+            };
+
+            recognition.onend = () => {
+                if (btn) btn.classList.remove('listening');
+            };
+
+            recognition.start();
+        }
+
+        // --- FOTO-TEXTERKENNUNG (OCR) FÜR KUNDE & KOMMISSION ---
+        function parseDocumentTextIntoFields(ocrText, mode) {
+            if (!ocrText) return;
+            const lines = ocrText.split('\n').map(l => l.trim()).filter(Boolean);
+            let foundClient = '';
+            let foundNumber = '';
+
+            for (const line of lines) {
+                const numMatch = line.match(/(?:kommission|commissione|auftrags\s*nr\.?|auftragsnummer|nr\.?|order)\s*[:#\-]?\s*([A-Za-z0-9\/_-]{3,})/i);
+                if (numMatch && !foundNumber) {
+                    foundNumber = numMatch[1].trim();
+                }
+
+                const clientMatch = line.match(/(?:kunde|auftrag|cliente|firma|projekt)\s*[:#\-]?\s*(.+)/i);
+                if (clientMatch && !foundClient) {
+                    foundClient = clientMatch[1].trim();
+                }
+            }
+
+            if (!foundNumber) {
+                const fallbackCode = ocrText.match(/\b(?:NR|KOM|ID|A)[-_]?\d{4,}\b/i);
+                if (fallbackCode) foundNumber = fallbackCode[0];
+            }
+
+            if (mode === 'new') {
+                if (foundClient && !document.getElementById('taskAuftrag').value) {
+                    document.getElementById('taskAuftrag').value = foundClient;
+                }
+                if (foundNumber && !document.getElementById('taskAuftragsnummer').value) {
+                    document.getElementById('taskAuftragsnummer').value = foundNumber;
+                }
+                const st = document.getElementById('newOcrStatus');
+                if (st) {
+                    st.innerText = (foundClient || foundNumber)
+                        ? `🔎 Aus Foto erkannt: ${foundClient ? 'Auftrag/Kunde: ' + foundClient : ''} ${foundNumber ? '| Nr.: ' + foundNumber : ''}`
+                        : "🔎 Foto gelesen – bitte Kunde/Nr. bei Bedarf manuell ergänzen.";
+                }
+            } else if (mode === 'rekl') {
+                if (foundClient && !document.getElementById('reklAuftrag').value) {
+                    document.getElementById('reklAuftrag').value = foundClient;
+                }
+                if (foundNumber && !document.getElementById('reklNummer').value) {
+                    document.getElementById('reklNummer').value = foundNumber;
+                }
+                const st = document.getElementById('reklOcrStatus');
+                if (st) {
+                    st.innerText = (foundClient || foundNumber)
+                        ? `🔎 Aus Foto erkannt: ${foundClient ? 'Kunde: ' + foundClient : ''} ${foundNumber ? '| Kommission: ' + foundNumber : ''}`
+                        : "🔎 Foto gelesen – bitte Kunde/Kommission bei Bedarf manuell ergänzen.";
+                }
+            }
+        }
+
+        function runOcrOnImageData(dataUrl, mode) {
+            const statusId = mode === 'new' ? 'newOcrStatus' : (mode === 'rekl' ? 'reklOcrStatus' : null);
+            const statusEl = statusId ? document.getElementById(statusId) : null;
+            if (!window.Tesseract || !dataUrl) return;
+
+            if (statusEl) statusEl.innerText = "🔎 Text im Foto wird erkannt ...";
+            Tesseract.recognize(dataUrl, 'deu+ita')
+                .then(({ data }) => {
+                    parseDocumentTextIntoFields(data?.text || '', mode);
+                })
+                .catch(() => {
+                    if (statusEl) statusEl.innerText = "ℹ️ Foto gespeichert (automatische Texterkennung aktuell nicht verfügbar).";
+                });
+        }
+
+        function loadLocalData() {
+            const localData = localStorage.getItem('rubner_tasks_' + currentUserCode);
+            if (localData) {
+                try { tasks = JSON.parse(localData); } catch(e) { tasks = []; }
+            } else {
+                tasks = [];
+            }
+            soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
+            mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
+            leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
+            calendarEvents = JSON.parse(localStorage.getItem('rubner_calendar_events')) || {};
+            leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')));
+            
+            soccherWoods = JSON.parse(localStorage.getItem('rubner_soccher_woods')) || DEFAULT_SOCCHER_WOODS;
+            soccherTypes = JSON.parse(localStorage.getItem('rubner_soccher_types')) || DEFAULT_SOCCHER_TYPES;
+            soccherThicknesses = JSON.parse(localStorage.getItem('rubner_soccher_thicknesses')) || DEFAULT_SOCCHER_THICKNESSES;
+            soccherBases = JSON.parse(localStorage.getItem('rubner_soccher_bases')) || DEFAULT_SOCCHER_BASES;
+            soccherNotes = JSON.parse(localStorage.getItem('rubner_soccher_notes')) || DEFAULT_SOCCHER_NOTES;
+            
+            document.getElementById('userCodeDisplay').innerText = currentUserCode;
+            renderAll();
+        }
+
+        function saveSingleTaskToCloud(task) {
+            if (!window.FB_db || !task || !task.id || isApplyingRemoteData) return;
+            const copy = { ...task };
+            delete copy.id;
+            const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + task.id);
+            window.FB_set(taskRef, copy).catch(err => console.log("Task sync error:", err));
+        }
+
+        function deleteSingleTaskFromCloud(taskId) {
+            if (!window.FB_db || !taskId || isApplyingRemoteData) return;
+            const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
+            window.FB_set(taskRef, null).catch(err => console.log("Task delete error:", err));
+        }
+
+        function applyCloudSnapshot(data) {
+            if (!data) return;
+            isApplyingRemoteData = true;
+            try {
+                if (data.tasks && typeof data.tasks === "object") {
+                    tasks = Object.keys(data.tasks).map(key => ({ id: key, ...data.tasks[key] }));
+                } else {
+                    tasks = [];
+                }
+                localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+
+                leiterList = mergeLeiterLists(data.leiterList);
+                localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
+
+                if (data.vacations && typeof data.vacations === "object") {
+                    leiterVacations = data.vacations;
+                } else {
+                    leiterVacations = {};
+                }
+                localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+
+                if (data.events && typeof data.events === "object") {
+                    calendarEvents = data.events;
+                } else {
+                    calendarEvents = {};
+                }
+                localStorage.setItem('rubner_calendar_events', JSON.stringify(calendarEvents));
+
+                if (Array.isArray(data.soccherOrders)) {
+                    soccherSavedOrders = data.soccherOrders;
+                    localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
+                }
+                if (Array.isArray(data.mailArchive)) {
+                    mailArchive = data.mailArchive;
+                    localStorage.setItem('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
+                }
+                renderAll();
+            } finally {
+                isApplyingRemoteData = false;
+            }
+        }
+
+        window.setupRealtimeSync = function() {
+            if (!window.FB_db || !window.FB_onValue || !window.FB_ref) return;
+            if (typeof realtimeUnsubscribe === "function") {
+                realtimeUnsubscribe();
+            }
+            const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
+            realtimeUnsubscribe = window.FB_onValue(userRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    applyCloudSnapshot(snapshot.val());
+                }
+            }, (error) => {
+                console.log("Realtime sync error:", error);
+            });
+        };
+
+        function manualCloudSync() {
+            if (!window.FB_db || !window.FB_get || !window.FB_ref) {
+                return alert("Firebase ist noch nicht verbunden. Bitte Seite kurz neu laden.");
+            }
+            const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
+            window.FB_get(userRef).then((snapshot) => {
+                if (snapshot.exists()) {
+                    applyCloudSnapshot(snapshot.val());
+                    alert("Erfolgreich aus der Cloud synchronisiert!");
+                } else {
+                    persistLocally();
+                    alert("Lokale Daten in die Cloud hochgeladen!");
+                }
+            }).catch(err => alert("Sync-Fehler: " + err.message));
+        }
+
+        function persistLocally() {
+            try {
+                localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+                localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
+                localStorage.setItem('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
+                localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+                localStorage.setItem('rubner_calendar_events', JSON.stringify(calendarEvents));
+                localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
+                localStorage.setItem('rubner_soccher_woods', JSON.stringify(soccherWoods));
+                localStorage.setItem('rubner_soccher_types', JSON.stringify(soccherTypes));
+                localStorage.setItem('rubner_soccher_thicknesses', JSON.stringify(soccherThicknesses));
+                localStorage.setItem('rubner_soccher_bases', JSON.stringify(soccherBases));
+                localStorage.setItem('rubner_soccher_notes', JSON.stringify(soccherNotes));
+            } catch (e) {
+                alert("Speicherwarnung: Die Daten sind zu groß.");
+            }
+            renderAll();
+            
+            if (window.FB_db && !isApplyingRemoteData) {
+                let tasksObj = {};
+                tasks.forEach(t => { let copy = {...t}; delete copy.id; tasksObj[t.id] = copy; });
+                const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
+                window.FB_set(userRef, {
+                    tasks: tasksObj,
+                    leiterList: leiterList,
+                    soccherOrders: soccherSavedOrders,
+                    mailArchive: mailArchive,
+                    vacations: leiterVacations,
+                    events: calendarEvents
+                }).catch(err => console.log("Cloud sync error:", err));
+            }
+        }
+
+        function getFormattedTimestamp() {
+            const d = new Date();
+            return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function getWeekNumber(d) {
+            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
+            var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+        }
+
+        function openCalendarModal() { document.getElementById('calendarModal').style.display = 'block'; renderCalendarGrid(); }
+        function closeCalendarModal() { document.getElementById('calendarModal').style.display = 'none'; }
+        function changeCalendarMonth(dir) { currentCalDate.setMonth(currentCalDate.getMonth() + dir); renderCalendarGrid(); }
+
+        function getEventsForDate(dateStr) {
+            let list = calendarEvents[dateStr] ? [...calendarEvents[dateStr]] : [];
+            getSortedLeiterList().forEach(lName => {
+                let vac = leiterVacations[lName];
+                if (vac && vac.start && vac.end && dateStr >= vac.start && dateStr <= vac.end) {
+                    let timeInfo = (vac.startTime || vac.endTime) ? ` (${vac.startTime || '00:00'} - ${vac.endTime || '23:59'})` : '';
+                    if (!list.some(e => e.text.includes(lName))) {
+                        list.push({ text: `Urlaub: ${lName}${timeInfo}`, leiter: lName, isVacation: true });
+                    }
+                }
+            });
+            return list;
+        }
+
+        function renderCalendarGrid() {
+            const container = document.getElementById('calGridContainer');
+            if (!container) return;
+            const year = currentCalDate.getFullYear();
+            const month = currentCalDate.getMonth();
+            const monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+            document.getElementById('calMonthTitle').innerText = `${monthNames[month]} ${year}`;
+
+            let html = `<div class="cal-day-header">KW</div><div class="cal-day-header">Mo</div><div class="cal-day-header">Di</div><div class="cal-day-header">Mi</div><div class="cal-day-header">Do</div><div class="cal-day-header">Fr</div><div class="cal-day-header">Sa</div><div class="cal-day-header">So</div>`;
+            const firstDayOfMonth = new Date(year, month, 1);
+            let startingDay = firstDayOfMonth.getDay() - 1;
+            if (startingDay === -1) startingDay = 6;
+            let currentDateObj = new Date(year, month, 1 - startingDay);
+
+            for (let i = 0; i < 6; i++) {
+                let weekNum = getWeekNumber(currentDateObj);
+                html += `<div class="cal-kw-header">${weekNum}</div>`;
+                for (let j = 0; j < 7; j++) {
+                    let cYear = currentDateObj.getFullYear();
+                    let cMonth = currentDateObj.getMonth();
+                    let cDay = currentDateObj.getDate();
+                    let dateStr = `${cYear}-${String(cMonth + 1).padStart(2, '0')}-${String(cDay).padStart(2, '0')}`;
+                    let isCurrentMonth = (cMonth === month);
+                    let isToday = (dateStr === new Date().toISOString().split('T')[0]);
+                    let events = getEventsForDate(dateStr);
+                    let hasEv = events.length > 0;
+                    let cellClass = `cal-cell ${isCurrentMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${hasEv ? 'has-event' : ''}`;
+                    let eventsHtml = events.map(e => `<div class="cal-event-dot">${e.text}</div>`).join('');
+                    html += `<div class="${cellClass}" onclick="openDayEventModal('${dateStr}')"><div class="cal-day-num">${cDay}</div><div style="flex:1; overflow:hidden;">${eventsHtml}</div></div>`;
+                    currentDateObj.setDate(currentDateObj.getDate() + 1);
+                }
+                if (currentDateObj.getMonth() > month && currentDateObj.getDate() > 7 && i >= 4) break;
+            }
+            container.innerHTML = html;
+        }
+
+        function openDayEventModal(dateStr) {
+            document.getElementById('selectedCalDate').value = dateStr;
+            document.getElementById('dayModalTitle').innerText = `🗓️ Einträge am ${formatDateDe(dateStr)}`;
+            document.getElementById('calEventLeiter').innerHTML = `<option value="">- Kein Leiter / Allgemein -</option>` + getSortedLeiterList().map(l => `<option value="${l}">${l}</option>`).join('');
+            document.getElementById('calEventText').value = '';
+            renderDayEventsList(dateStr);
+            document.getElementById('dayEventModal').style.display = 'block';
+        }
+
+        function renderDayEventsList(dateStr) {
+            const listContainer = document.getElementById('dayEventsList');
+            let events = calendarEvents[dateStr] || [];
+            
+            let allItems = [...events];
+            getSortedLeiterList().forEach(lName => {
+                let vac = leiterVacations[lName];
+                if (vac && vac.start && vac.end && dateStr >= vac.start && dateStr <= vac.end) {
+                    let timeInfo = (vac.startTime || vac.endTime) ? ` (${vac.startTime || '00:00'} - ${vac.endTime || '23:59'})` : '';
+                    allItems.push({ text: `Urlaub: ${lName}${timeInfo}`, leiter: lName, isVacation: true });
+                }
+            });
+
+            if (allItems.length === 0) { 
+                listContainer.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Keine Einträge für diesen Tag.</p>`; 
+                return; 
+            }
+
+            listContainer.innerHTML = allItems.map((e, index) => {
+                let isCustomEvent = !e.isVacation;
+                let actualIndex = events.findIndex(ev => ev.text === e.text && ev.leiter === e.leiter);
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; padding:8px 10px; border-radius:6px; margin-bottom:6px; border:1px solid var(--border-color); font-size:0.9rem;">
+                        <div><strong>${e.text}</strong> ${e.leiter && !e.text.includes(e.leiter) ? '('+e.leiter+')' : ''}</div>
+                        ${isCustomEvent && actualIndex !== -1 ? `<button class="btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteSpecificEvent('${dateStr}', ${actualIndex})">X</button>` : '<small style="color:var(--rubner-orange); font-weight:bold;">Urlaub</small>'}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function closeDayEventModal() { document.getElementById('dayEventModal').style.display = 'none'; }
+        
+        function addCalendarEvent() {
+            const dateStr = document.getElementById('selectedCalDate').value;
+            const text = document.getElementById('calEventText').value.trim();
+            const leiter = document.getElementById('calEventLeiter').value;
+            if (!text) return alert("Bitte Beschreibung eingeben!");
+            if (!calendarEvents[dateStr]) calendarEvents[dateStr] = [];
+            calendarEvents[dateStr].push({ text, leiter });
+            persistLocally();
+            document.getElementById('calEventText').value = '';
+            renderDayEventsList(dateStr);
+            renderCalendarGrid();
+        }
+
+        function addHomeCalendarEvent() {
+            const dateStr = document.getElementById('homeEventDate').value;
+            const text = document.getElementById('homeEventText').value.trim();
+            const leiter = document.getElementById('homeEventLeiter').value;
+            if (!dateStr || !text) return alert("Bitte Datum und Beschreibung eingeben!");
+            if (!calendarEvents[dateStr]) calendarEvents[dateStr] = [];
+            calendarEvents[dateStr].push({ text, leiter });
+            persistLocally();
+            document.getElementById('homeEventText').value = '';
+            document.getElementById('homeEventDate').value = '';
+            renderCalendarGrid();
+            alert("Termin eingetragen!");
+        }
+
+        function deleteSpecificEvent(dateStr, index) {
+            if (calendarEvents[dateStr]) {
+                calendarEvents[dateStr].splice(index, 1);
+                if (calendarEvents[dateStr].length === 0) delete calendarEvents[dateStr];
+                persistLocally();
+                renderDayEventsList(dateStr);
+                renderCalendarGrid();
+            }
+        }
+
+        function setAgendaFilter(s) { agendaFilterState = s; document.getElementById('btnFilterAgendaOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterAgendaErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; renderTasks(); }
+        function setReklFilter(s) { reklFilterState = s; document.getElementById('btnFilterReklOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterReklErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; renderReklamationen(); }
+        function setLeiterFilter(s) { leiterFilterState = s; document.getElementById('btnFilterLeiterOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterLeiterErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter); }
+
+        function openFullscreenImage(src) { document.getElementById('fullscreenImg').src = src; document.getElementById('imageModal').style.display = 'flex'; }
+        function closeImageModal() { document.getElementById('imageModal').style.display = 'none'; }
+
+        function sortTaskList(list, mode) {
+            return list.sort((a, b) => {
+                if (mode === 'nummer') return (a.auftragsnummer || '').toLowerCase().localeCompare((b.auftragsnummer || '').toLowerCase());
+                if (mode === 'alpha') return (a.auftrag || a.text || '').toLowerCase().localeCompare((b.auftrag || b.text || '').toLowerCase());
+                return (parseInt(b.id.replace('task_', '')) || 0) - (parseInt(a.id.replace('task_', '')) || 0);
+            });
+        }
+
+        function sendTaskToCollega(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            let targetName = prompt("An welchen Kollegen/Code senden?", task.leiter !== '-' ? task.leiter : "daniel");
+            if (!targetName) return;
+            let targetCode = targetName.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+            let copy = { ...task }; delete copy.id;
+            const targetRef = window.FB_ref(window.FB_db, 'users/' + targetCode + '/tasks/' + id);
+            window.FB_set(targetRef, copy).then(() => alert("Erfolgreich gesendet!"));
+        }
+
+        function archiveCurrentMail() {
+            const subject = document.getElementById('mailSubject').value;
+            const body = document.getElementById('mailBody').value;
+            if (!subject && !body) return;
+
+            const mailEntry = {
+                id: 'mail_' + Date.now(),
+                subject: subject || '(Kein Betreff)',
+                body: body || '',
+                createdAt: getFormattedTimestamp()
+            };
+
+            mailArchive.unshift(mailEntry);
+            persistLocally();
+            renderMailArchive();
+        }
+
+        function renderMailArchive() {
+            const container = document.getElementById('mailArchiveList');
+            if (!container) return;
+            const q = (document.getElementById('mailSearchInput')?.value || '').toLowerCase();
+
+            let filtered = mailArchive.filter(m => !q || `${m.subject} ${m.body}`.toLowerCase().includes(q));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Keine archivierten Mails gefunden.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(m => `
+                <div style="background: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.9rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <strong style="color:var(--rubner-red);">${m.subject}</strong>
+                        <span style="font-size:0.75rem; color:var(--text-muted);">${m.createdAt}</span>
+                    </div>
+                    <div style="font-size:0.85rem; color:#334155; white-space:pre-wrap; background:#F8FAFC; padding:8px; border-radius:6px; max-height:100px; overflow-y:auto; margin-top:6px;">${m.body}</div>
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="loadArchivedMail('${m.id}')">📤 Wieder in Editor laden</button>
+                        <button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteArchivedMail('${m.id}')">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadArchivedMail(id) {
+            const m = mailArchive.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('mailSubject').value = m.subject;
+            document.getElementById('mailBody').value = m.body;
+            updateMailtoLink();
+            alert("Mail in den Editor geladen!");
+        }
+
+        function deleteArchivedMail(id) {
+            if (confirm("Archivierte Mail wirklich löschen?")) {
+                mailArchive = mailArchive.filter(x => x.id !== id);
+                persistLocally();
+                renderMailArchive();
+            }
+        }
+
+        function populateSoccherDropdowns() {
+            const woodSel = document.getElementById('soccherWood');
+            const typeSel = document.getElementById('soccherType');
+            const thickSel = document.getElementById('soccherThickness');
+            const baseSel = document.getElementById('soccherMostreBase');
+            const noteSel = document.getElementById('soccherCustomNoteSelect');
+
+            if (woodSel) {
+                let sortedWoods = [...soccherWoods].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+                woodSel.innerHTML = sortedWoods.map(w => `<option value="${w}">${w}</option>`).join('');
+            }
+            if (typeSel) {
+                let sortedTypes = [...soccherTypes].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+                typeSel.innerHTML = sortedTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+            }
+            if (thickSel) thickSel.innerHTML = soccherThicknesses.map(th => `<option value="${th}">${th}</option>`).join('');
+            if (baseSel) baseSel.innerHTML = soccherBases.map(b => `<option value="${b}">${b}</option>`).join('');
+            if (noteSel) {
+                noteSel.innerHTML = `<option value="">- Typ auswählen -</option>` + soccherNotes.map(n => `<option value="${n}">${n}</option>`).join('');
+            }
+        }
+
+        function toggleSoccherCategoryFields() {
+            const cat = document.getElementById('soccherCategory').value;
+            const heading = document.getElementById('soccherItemHeading');
+            const plattenGroup = document.getElementById('plattenTypeGroup');
+            const mostreBaseGroup = document.getElementById('mostreBaseGroup');
+
+            if (cat === 'mostre') {
+                heading.innerText = 'Mostra hinzufügen:';
+                plattenGroup.style.display = 'none';
+                mostreBaseGroup.style.display = 'block';
+            } else {
+                heading.innerText = 'Platte hinzufügen:';
+                plattenGroup.style.display = 'block';
+                mostreBaseGroup.style.display = 'none';
+            }
+        }
+
+        function toggleClientInput() {
+            const isChecked = document.getElementById('soccherHasClient').checked;
+            document.getElementById('clientInputGroup').style.display = isChecked ? 'block' : 'none';
+            if (!isChecked) {
+                document.getElementById('soccherClient').value = '';
+            }
+        }
+
+        function addCustomOption(category, promptText) {
+            let val = prompt(promptText);
+            if (!val || val.trim() === '') return;
+            val = val.trim();
+
+            if (category === 'soccher_woods') {
+                if (!soccherWoods.includes(val)) { soccherWoods.push(val); persistLocally(); populateSoccherDropdowns(); }
+            } else if (category === 'soccher_types') {
+                if (!soccherTypes.includes(val)) { soccherTypes.push(val); persistLocally(); populateSoccherDropdowns(); }
+            } else if (category === 'soccher_thicknesses') {
+                if (!soccherThicknesses.includes(val)) { soccherThicknesses.push(val); persistLocally(); populateSoccherDropdowns(); }
+            } else if (category === 'soccher_bases') {
+                if (!soccherBases.includes(val)) { soccherBases.push(val); persistLocally(); populateSoccherDropdowns(); }
+            } else if (category === 'soccher_notes') {
+                if (!soccherNotes.includes(val)) { soccherNotes.push(val); persistLocally(); populateSoccherDropdowns(); document.getElementById('soccherCustomNote').value = val; }
+            }
+        }
+
+        function deleteCurrentOption(category) {
+            let selectId = '';
+            if (category === 'soccher_woods') selectId = 'soccherWood';
+            else if (category === 'soccher_types') selectId = 'soccherType';
+            else if (category === 'soccher_thicknesses') selectId = 'soccherThickness';
+            else if (category === 'soccher_bases') selectId = 'soccherMostreBase';
+            else if (category === 'soccher_notes') selectId = 'soccherCustomNoteSelect';
+
+            const sel = document.getElementById(selectId);
+            if (!sel || !sel.value) return;
+            const valToDelete = sel.value;
+
+            if (confirm(`Wirklich "${valToDelete}" löschen?`)) {
+                if (category === 'soccher_woods') {
+                    soccherWoods = soccherWoods.filter(w => w !== valToDelete);
+                } else if (category === 'soccher_types') {
+                    soccherTypes = soccherTypes.filter(t => t !== valToDelete);
+                } else if (category === 'soccher_thicknesses') {
+                    soccherThicknesses = soccherThicknesses.filter(th => th !== valToDelete);
+                } else if (category === 'soccher_bases') {
+                    soccherBases = soccherBases.filter(b => b !== valToDelete);
+                } else if (category === 'soccher_notes') {
+                    soccherNotes = soccherNotes.filter(n => n !== valToDelete);
+                    document.getElementById('soccherCustomNote').value = '';
+                }
+                persistLocally();
+                populateSoccherDropdowns();
+            }
+        }
+
+        function addSoccherItemToCart() {
+            const category = document.getElementById('soccherCategory').value;
+            const wood = document.getElementById('soccherWood').value;
+            const thickness = document.getElementById('soccherThickness').value;
+            const stueckVal = document.getElementById('soccherStueckVal').value.trim();
+            const lengthValMeasure = document.getElementById('soccherLengthVal').value.trim();
+            const widthValMeasure = document.getElementById('soccherWidthVal').value.trim();
+            const deliveryDate = document.getElementById('soccherDeliveryDate').value;
+            const details = document.getElementById('soccherDetails').value.trim();
+            const itemClient = document.getElementById('soccherItemClient').value.trim();
+            const customNote = document.getElementById('soccherCustomNote').value.trim();
+
+            let item = { category, wood, thickness, stueckVal, lengthValMeasure, widthValMeasure, deliveryDate, details, itemClient, customNote };
+
+            if (category === 'platten') {
+                item.type = document.getElementById('soccherType').value;
+            } else if (category === 'mostre') {
+                item.mostreBase = document.getElementById('soccherMostreBase').value;
+            }
+
+            soccherCart.push(item);
+            document.getElementById('soccherDetails').value = '';
+            document.getElementById('soccherStueckVal').value = '';
+            document.getElementById('soccherLengthVal').value = '';
+            document.getElementById('soccherWidthVal').value = '';
+            document.getElementById('soccherDeliveryDate').value = '';
+            document.getElementById('soccherItemClient').value = '';
+            document.getElementById('soccherCustomNote').value = '';
+            document.getElementById('soccherCustomNoteSelect').value = '';
+            renderSoccherCart();
+        }
+
+        function removeSoccherItem(index) {
+            soccherCart.splice(index, 1);
+            renderSoccherCart();
+        }
+
+        function renderSoccherCart() {
+            const cartContainer = document.getElementById('soccherCartList');
+            if (!cartContainer) return;
+
+            if (soccherCart.length === 0) {
+                cartContainer.innerHTML = `<span style="color: var(--text-muted);">Noch keine Elemente hinzugefügt.</span>`;
+                return;
+            }
+
+            cartContainer.innerHTML = soccherCart.map((item, index) => {
+                let catLabel = item.category === 'mostre' ? `Mostra in ${item.mostreBase} rimessate ${item.wood}` : `Pannello, ${item.wood}${item.type ? ' (' + item.type + ')' : ''}`;
+                let parts = [catLabel];
+                
+                if (item.thickness) parts.push(item.thickness);
+
+                let qtyParts = [];
+                if (item.stueckVal) qtyParts.push(`${item.stueckVal} pz.`);
+                if (item.lengthValMeasure || item.widthValMeasure) qtyParts.push(`Misura: ${item.lengthValMeasure || '?'}x${item.widthValMeasure || '?'}`);
+                if (qtyParts.length > 0) parts.push(qtyParts.join(', '));
+
+                if (item.customNote) parts.push(item.customNote);
+                if (item.deliveryDate) parts.push(`Consegna: ${formatDateDe(item.deliveryDate)}`);
+                if (item.itemClient) parts.push(`Cliente: ${item.itemClient}`);
+
+                return `
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; border: 1px solid var(--border-color);">
+                        <div><strong>${index + 1}.</strong> ${parts.join(' - ')}</div>
+                        <button class="btn-danger" style="padding: 2px 6px; font-size: 0.75rem;" onclick="removeSoccherItem(${index})">X</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveSoccherOrder() {
+            const hasClient = document.getElementById('soccherHasClient').checked;
+            const client = hasClient ? document.getElementById('soccherClient').value.trim() : '';
+            const orderType = document.getElementById('soccherOrderType').value;
+            const category = document.getElementById('soccherCategory').value;
+            if (soccherCart.length === 0) return alert("Bitte füge mindestens ein Element zur Bestellung hinzu!");
+
+            const newOrder = {
+                id: 'socch_' + Date.now(),
+                client: client || '',
+                orderType,
+                category,
+                items: [...soccherCart],
+                createdAt: getFormattedTimestamp()
+            };
+
+            soccherSavedOrders.push(newOrder);
+            persistLocally();
+            alert("Bestellung erfolgreich gespeichert!");
+            soccherCart = [];
+            renderSoccherCart();
+            document.getElementById('soccherClient').value = '';
+            renderSavedSoccherOrders();
+        }
+
+        function renderSavedSoccherOrders() {
+            const container = document.getElementById('savedSoccherOrdersList');
+            if (!container) return;
+
+            if (soccherSavedOrders.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Keine gespeicherten Bestellungen.</p>`;
+                return;
+            }
+
+            container.innerHTML = soccherSavedOrders.map(o => {
+                let itemsSummary = o.items.map((i, idx) => {
+                    let catLabel = i.category === 'mostre' ? `Mostra in ${i.mostreBase} rimessate ${i.wood}` : `Pannello, ${i.wood}`;
+                    return `${idx+1}) ${catLabel}${i.deliveryDate ? ' (Consegna: ' + formatDateDe(i.deliveryDate) + ')' : ''}`;
+                }).join('<br>');
+                return `
+                    <div style="background: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.9rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <strong>${o.client ? o.client : '(Kein allgemeiner Kunde)'}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">${o.createdAt}</span>
+                        </div>
+                        <div style="font-size:0.85rem; color: #334155; margin-bottom:8px; background:#F8FAFC; padding:6px; border-radius:6px;">${itemsSummary}</div>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="loadSavedSoccherToCart('${o.id}')">📥 Laden & Senden</button>
+                            <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="openSoccherEditModal('${o.id}')">✏️ Bearbeiten</button>
+                            <button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteSoccherSavedOrder('${o.id}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadSavedSoccherToCart(id) {
+            const order = soccherSavedOrders.find(o => o.id === id);
+            if (!order) return;
+            soccherCart = [...order.items];
+            if (order.client) {
+                document.getElementById('soccherHasClient').checked = true;
+                document.getElementById('clientInputGroup').style.display = 'block';
+                document.getElementById('soccherClient').value = order.client;
+            } else {
+                document.getElementById('soccherHasClient').checked = false;
+                document.getElementById('clientInputGroup').style.display = 'none';
+                document.getElementById('soccherClient').value = '';
+            }
+            document.getElementById('soccherOrderType').value = order.orderType;
+            document.getElementById('soccherCategory').value = order.category;
+            toggleSoccherCategoryFields();
+            renderSoccherCart();
+            alert("Bestellung in den aktuellen Warenkorb geladen!");
+        }
+
+        function openSoccherEditModal(id) {
+            const order = soccherSavedOrders.find(o => o.id === id);
+            if (!order) return;
+            document.getElementById('editSoccherId').value = order.id;
+            document.getElementById('editSoccherClient').value = order.client || '';
+            document.getElementById('editSoccherOrderType').value = order.orderType;
+            document.getElementById('editSoccherContent').value = JSON.stringify(order.items, null, 2);
+            document.getElementById('soccherEditModal').style.display = 'block';
+        }
+
+        function closeSoccherEditModal() { document.getElementById('soccherEditModal').style.display = 'none'; }
+
+        function saveSoccherEdit() {
+            const id = document.getElementById('editSoccherId').value;
+            const client = document.getElementById('editSoccherClient').value;
+            const orderType = document.getElementById('editSoccherOrderType').value;
+            let items;
+            try {
+                items = JSON.parse(document.getElementById('editSoccherContent').value);
+            } catch(e) {
+                return alert("Ungültiges Format in den Details!");
+            }
+
+            soccherSavedOrders = soccherSavedOrders.map(o => o.id === id ? { ...o, client, orderType, items } : o);
+            persistLocally();
+            closeSoccherEditModal();
+            renderSavedSoccherOrders();
+            alert("Änderungen gespeichert!");
+        }
+
+        function deleteSoccherSavedOrder(id) {
+            if (confirm("Gespeicherte Bestellung wirklich löschen?")) {
+                soccherSavedOrders = soccherSavedOrders.filter(o => o.id !== id);
+                persistLocally();
+                renderSavedSoccherOrders();
+            }
+        }
+
+        function deleteSoccherOrder() {
+            deleteSoccherSavedOrder(document.getElementById('editSoccherId').value);
+            closeSoccherEditModal();
+        }
+
+        function sendSoccherMail() {
+            const hasClient = document.getElementById('soccherHasClient').checked;
+            const generalClient = hasClient ? document.getElementById('soccherClient').value.trim() : '';
+            const orderType = document.getElementById('soccherOrderType').value;
+            if (soccherCart.length === 0) return alert("Bitte füge mindestens ein Element zur Bestellung hinzu!");
+
+            switchTab('mail');
+            document.getElementById('mailTemplateSelect').value = 'standard';
+            loadMailTemplate();
+
+            let subjectText = "Ordine Pannelli e Mostre Soccher";
+            if (orderType === 'dringend') subjectText = "URGENTE - " + subjectText;
+            if (orderType === 'muster') subjectText = "Campioni Verniciatura - " + subjectText;
+            if (generalClient) subjectText += ` - ${generalClient}`;
+
+            document.getElementById('mailSubject').value = subjectText;
+            
+            let mailText = `Salve, mi servono i seguenti elementi:\n\n`;
+
+            let groupedByClient = {};
+            soccherCart.forEach(item => {
+                let cl = item.itemClient || generalClient || '';
+                if (!groupedByClient[cl]) {
+                    groupedByClient[cl] = { platten: [], mostre: [] };
+                }
+                if (item.category === 'mostre') {
+                    groupedByClient[cl].mostre.push(item);
+                } else {
+                    groupedByClient[cl].platten.push(item);
+                }
+            });
+
+            let globalIdx = 1;
+
+            Object.keys(groupedByClient).forEach(clientName => {
+                if (clientName && clientName.trim() !== '') {
+                    mailText += `=== Cliente / Commissione: ${clientName} ===\n`;
+                }
+                
+                let combinedItems = [
+                    ...groupedByClient[clientName].platten,
+                    ...groupedByClient[clientName].mostre
+                ];
+
+                combinedItems.forEach(item => {
+                    let parts = [];
+                    let rowClient = item.itemClient || generalClient;
+
+                    if (item.category === 'mostre') {
+                        parts.push(`Mostra in ${item.mostreBase || 'massiccio'} rimessate ${item.wood}`);
+                        if (item.thickness) parts.push(item.thickness);
+                        
+                        let qtyAndMeasure = [];
+                        if (item.stueckVal) qtyAndMeasure.push(`${item.stueckVal} pz.`);
+                        let measureStr = (item.lengthValMeasure || item.widthValMeasure) ? `Misura: ${item.lengthValMeasure || ''}x${item.widthValMeasure || ''}` : '';
+                        
+                        let mainPartText = parts.join(', ');
+                        if (qtyAndMeasure.length > 0) mainPartText += `, ${qtyAndMeasure.join(' ')}`;
+                        
+                        let extraParts = [];
+                        if (measureStr) extraParts.push(measureStr);
+                        if (item.customNote) extraParts.push(item.customNote);
+                        if (rowClient && !clientName) extraParts.push(`Cliente: ${rowClient}`);
+                        if (item.details) extraParts.push(item.details);
+                        if (item.deliveryDate) extraParts.push(`Data consegna stimata: ${formatDateDe(item.deliveryDate)}`);
+
+                        if (extraParts.length > 0) {
+                            mailText += `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n`;
+                        } else {
+                            mailText += `- ${globalIdx}) ${mainPartText}\n`;
+                        }
+
+                    } else {
+                        parts.push(`Pannello`);
+                        if (item.wood) parts.push(item.wood);
+                        if (item.type) parts.push(item.type);
+                        if (item.thickness) parts.push(item.thickness);
+
+                        let qtyAndMeasure = [];
+                        if (item.stueckVal) qtyAndMeasure.push(`${item.stueckVal} pz.`);
+                        let measureStr = (item.lengthValMeasure || item.widthValMeasure) ? `Misura: ${item.lengthValMeasure || ''}x${item.widthValMeasure || ''}` : '';
+
+                        let mainPartText = parts.join(', ');
+                        if (qtyAndMeasure.length > 0) mainPartText += `, ${qtyAndMeasure.join(' ')}`;
+
+                        let extraParts = [];
+                        if (measureStr) extraParts.push(measureStr);
+                        if (item.customNote) extraParts.push(item.customNote);
+                        if (rowClient && !clientName) extraParts.push(`Cliente: ${rowClient}`);
+                        if (item.details) extraParts.push(item.details);
+                        if (item.deliveryDate) extraParts.push(`Data consegna stimata: ${formatDateDe(item.deliveryDate)}`);
+
+                        if (extraParts.length > 0) {
+                            mailText += `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n`;
+                        } else {
+                            mailText += `- ${globalIdx}) ${mainPartText}\n`;
+                        }
+                    }
+                    globalIdx++;
+                });
+                mailText += `\n`;
+            });
+
+            mailText += `Grazie e cordiali saluti\nRubner Türen`;
+
+            document.getElementById('mailBody').value = mailText;
+            updateMailtoLink();
+            archiveCurrentMail();
+            
+            soccherCart = [];
+            renderSoccherCart();
+            if (hasClient) document.getElementById('soccherClient').value = '';
+        }
+
+        function forwardTaskToMail(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            switchTab('mail');
+            
+            if (t.isReklamation) {
+                document.getElementById('mailTemplateSelect').value = 'neubestellung';
+                loadMailTemplate();
+                
+                let bodyText = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
+                document.getElementById('mailBody').value = bodyText;
+            } else {
+                document.getElementById('mailTemplateSelect').value = 'standard';
+                loadMailTemplate();
+                
+                document.getElementById('mailSubject').value = `Agenda-Aufgabe: ${t.auftrag || t.text}`;
+                document.getElementById('mailBody').value = `Hallo,\n\nAuftrag: ${t.auftrag || '-'}\nNummer: ${t.auftragsnummer || '-'}\nTür/Artikel: ${t.text || '-'}\nDetails: ${t.details || '-'}\n\nMit freundlichen Grüßen`;
+            }
+            
+            updateMailtoLink();
+        }
+
+        function openVacationModal(name) {
+            document.getElementById('vacationLeiterName').value = name;
+            document.getElementById('vacationModalTitle').innerText = `🏖️ Urlaub von ${name}`;
+            const vac = leiterVacations[name] || {};
+            document.getElementById('vacationStart').value = vac.start || '';
+            document.getElementById('vacationStartTime').value = vac.startTime || '';
+            document.getElementById('vacationEnd').value = vac.end || '';
+            document.getElementById('vacationEndTime').value = vac.endTime || '';
+            document.getElementById('vacationModal').style.display = 'block';
+        }
+        function closeVacationModal() { document.getElementById('vacationModal').style.display = 'none'; }
+        function saveLeiterVacation() {
+            const name = document.getElementById('vacationLeiterName').value;
+            const start = document.getElementById('vacationStart').value;
+            const end = document.getElementById('vacationEnd').value;
+            if (!start || !end) return alert("Bitte Datum eingeben!");
+            leiterVacations[name] = { start, startTime: document.getElementById('vacationStartTime').value, end, endTime: document.getElementById('vacationEndTime').value };
+            persistLocally();
+            closeDayEventModal();
+            closeVacationModal(); 
+            renderAll(); 
+            alert("Urlaub gespeichert!");
+        }
+        function clearLeiterVacation() {
+            delete leiterVacations[document.getElementById('vacationLeiterName').value];
+            persistLocally();
+            closeVacationModal(); 
+            renderAll(); 
+            alert("Gelöscht!");
+        }
+
+        function checkLeiterVacationWarning(name, elId) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const vac = leiterVacations[name];
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (vac && vac.start && vac.end && today >= vac.start && today <= vac.end) {
+                let timeInfo = (vac.startTime || vac.endTime) ? ` (${vac.startTime || '00:00'} - ${vac.endTime || '23:59'})` : '';
+                el.innerHTML = `<span style="color:var(--rubner-orange); font-weight:bold;">⚠️ Achtung: ${name} im Urlaub (${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}${timeInfo})!</span>`;
+            } else {
+                el.innerHTML = '';
+            }
+        }
+
+        function formatDateDe(d) {
+            if (!d) return '';
+            const p = d.split('-');
+            return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : d;
+        }
+
+        function toggleField(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.toggle('open'); if (id.includes('Sketch')) setTimeout(() => initCanvas(id === 'optSketchAgenda' ? 'canvasAgenda' : 'canvasRekl'), 50); }
+        }
+
+        const canvasStates = {};
+        function initCanvas(id) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth || 300; canvas.height = 220;
+            if (!canvasStates[id]) {
+                ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                canvasStates[id] = { drawing: false, mode: 'draw', hasContent: false, paths: [] };
+            }
+            const getPos = (e) => { const r = canvas.getBoundingClientRect(); const clX = e.touches ? e.touches[0].clientX : e.clientX; const clY = e.touches ? e.touches[0].clientY : e.clientY; return { x: clX - r.left, y: clY - r.top }; };
+            canvas.onmousedown = (e) => { canvasStates[id].drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+            canvas.onmousemove = (e) => {
+                if (!canvasStates[id].drawing) return; e.preventDefault(); const p = getPos(e);
+                if (canvasStates[id].mode === 'draw') { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#B91C1C'; ctx.lineWidth = 3; ctx.lineTo(p.x, p.y); ctx.stroke(); canvasStates[id].hasContent = true; }
+                else if (canvasStates[id].mode === 'erase') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 15; ctx.lineTo(p.x, p.y); ctx.stroke(); }
+            };
+            canvas.onmouseup = () => { canvasStates[id].drawing = false; };
+            canvas.ontouchstart = canvas.onmousedown; canvas.ontouchmove = canvas.onmousemove; canvas.ontouchend = canvas.onmouseup;
+        }
+
+        function setSketchMode(id, m) { if (canvasStates[id]) canvasStates[id].mode = m; }
+        function clearSketch(id) {
+            const canvas = document.getElementById(id); if (!canvas) return;
+            const ctx = canvas.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (canvasStates[id]) canvasStates[id].hasContent = false;
+        }
+        function getSketchData(id) { return (canvasStates[id] && canvasStates[id].hasContent) ? document.getElementById(id).toDataURL('image/jpeg', 0.5) : null; }
+        function loadSketchData(id, url) {
+            const canvas = document.getElementById(id); if (!canvas) return;
+            const ctx = canvas.getContext('2d'); clearSketch(id); if (!url) return;
+            const img = new Image(); img.onload = () => { ctx.drawImage(img, 0, 0); if (canvasStates[id]) canvasStates[id].hasContent = true; }; img.src = url;
+        }
+        function autoStraightenSketch(id) { clearSketch(id); }
+
+        function getAllTemplates() { return { ...DEFAULT_TEMPLATES, ...customTemplates }; }
+        function populateMailTemplateDropdown() {
+            const sel = document.getElementById('mailTemplateSelect'); if (!sel) return;
+            const tpls = getAllTemplates(); sel.innerHTML = Object.keys(tpls).map(k => `<option value="${k}">${tpls[k].name}</option>`).join('');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.mobile-nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('sec-' + tabId).classList.add('active');
+            document.getElementById('btn-' + tabId).classList.add('active');
+            if (tabId === 'mail') { populateMailTemplateDropdown(); loadMailTemplate(); renderMailArchive(); }
+            renderAll();
+        }
+
+        function loadMailTemplate() {
+            const tpl = getAllTemplates()[document.getElementById('mailTemplateSelect').value];
+            if (tpl) { document.getElementById('mailSubject').value = tpl.subject; document.getElementById('mailBody').value = tpl.body; document.getElementById('deleteTemplateBtn').style.display = tpl.custom ? 'inline-block' : 'none'; }
+            updateMailtoLink();
+        }
+
+        function saveAsNewTemplate() {
+            const name = document.getElementById('newTemplateName').value.trim();
+            if (!name) return alert("Bitte Namen eingeben!");
+            const key = 'custom_' + Date.now();
+            customTemplates[key] = { name: "⭐ " + name, subject: document.getElementById('mailSubject').value, body: document.getElementById('mailBody').value, custom: true };
+            localStorage.setItem('rubner_custom_templates', JSON.stringify(customTemplates));
+            document.getElementById('newTemplateName').value = '';
+            populateMailTemplateDropdown(); document.getElementById('mailTemplateSelect').value = key; loadMailTemplate();
+            alert("Gespeichert!");
+        }
+
+        function deleteCurrentTemplate() {
+            const key = document.getElementById('mailTemplateSelect').value;
+            if (customTemplates[key] && confirm("Vorlage löschen?")) {
+                delete customTemplates[key]; localStorage.setItem('rubner_custom_templates', JSON.stringify(customTemplates));
+                populateMailTemplateDropdown(); document.getElementById('mailTemplateSelect').value = 'standard'; loadMailTemplate();
+            }
+        }
+
+        function handleFileUpload(e, mode) {
+            const file = e.target.files[0]; if (!file) return;
+            
+            if (file.type === 'application/pdf') {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const target = { type: 'pdf', data: ev.target.result, name: file.name };
+                    applyFileData(target, mode, file.name);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 1000;
+                        const MAX_HEIGHT = 1000;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                        } else {
+                            if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                        const target = { type: 'image', data: compressedDataUrl, name: file.name };
+                        applyFileData(target, mode, file.name);
+                        runOcrOnImageData(compressedDataUrl, mode);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function applyFileData(target, mode, fileName) {
+            if (mode === 'new') { 
+                newFileData = target; 
+                document.getElementById('filePreview').innerHTML = `Datei geladen & komprimiert: ${fileName}`; 
+            } else if (mode === 'rekl') { 
+                reklFileData = target; 
+                document.getElementById('reklFilePreview').innerHTML = `Datei geladen & komprimiert: ${fileName}`; 
+            } else { 
+                editFileData = target; 
+                document.getElementById('editFilePreview').innerHTML = `Datei geladen & komprimiert: ${fileName}`; 
+            }
+        }
+
+        function handleMailFile(e) { mailFileName = e.target.files[0]?.name || ""; document.getElementById('mailFilePreview').innerHTML = mailFileName ? `Datei: ${mailFileName}` : ''; updateMailtoLink(); }
+        function updateMailtoLink() {
+            const subj = encodeURIComponent(document.getElementById('mailSubject').value);
+            let body = document.getElementById('mailBody').value + (mailFileName ? `\n\n[Datei: ${mailFileName}]` : '');
+            document.getElementById('mailtoLink').href = `mailto:?subject=${subj}&body=${encodeURIComponent(body)}`;
+        }
+        document.getElementById('mailSubject').addEventListener('input', updateMailtoLink);
+        document.getElementById('mailBody').addEventListener('input', updateMailtoLink);
+
+        function copyMailText() {
+            navigator.clipboard.writeText(`Betreff: ${document.getElementById('mailSubject').value}\n\n${document.getElementById('mailBody').value}`).then(() => {
+                archiveCurrentMail();
+                alert("Text kopiert & im E-Mail-Archiv gespeichert!");
+            });
+        }
+
+        function promptAddLeiter() {
+            const name = prompt("Name des neuen Leiters:");
+            if (!name || !name.trim()) return;
+            const cleanName = name.trim();
+            leiterList = mergeLeiterLists([...leiterList, cleanName]);
+            persistLocally();
+            renderAll();
+        }
+
+        function populateLeiterDropdowns() {
+            const sortedLeiter = getSortedLeiterList();
+            const opts = sortedLeiter.map(l => `<option value="${l}">${l}</option>`).join('');
+            ['taskLeiter', 'reklLeiter', 'editTaskLeiter'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+            const s4 = document.getElementById('homeEventLeiter'); if (s4) s4.innerHTML = `<option value="">- Kein Leiter / Allgemein -</option>` + opts;
+        }
+
+        function addAgendaTask() {
+            const auftrag = document.getElementById('taskAuftrag').value;
+            const text = document.getElementById('taskText').value;
+            if (!text && !auftrag) return alert("Bitte Auftrag oder Beschreibung eingeben!");
+            const leiterVal = document.getElementById('optLeiterAgenda').classList.contains('open') ? document.getElementById('taskLeiter').value : '-';
+            
+            const newTask = {
+                id: 'task_' + Date.now(), isReklamation: false,
+                auftrag, auftragsnummer: document.getElementById('taskAuftragsnummer').value,
+                text, leiter: leiterVal,
+                details: document.getElementById('taskDetails').value,
+                antwortLeiter: document.getElementById('taskAntwortLeiter').value,
+                problem: document.getElementById('taskProblem').value,
+                sketch: getSketchData('canvasAgenda'),
+                fileData: newFileData.data ? { ...newFileData } : null,
+                done: false,
+                createdAt: getFormattedTimestamp()
+            };
+            tasks.push(newTask);
+            persistLocally();
+            saveSingleTaskToCloud(newTask);
+            document.getElementById('taskAuftrag').value = ''; document.getElementById('taskAuftragsnummer').value = '';
+            document.getElementById('taskText').value = ''; document.getElementById('taskDetails').value = '';
+            document.getElementById('taskAntwortLeiter').value = ''; document.getElementById('taskProblem').value = '';
+            document.getElementById('filePreview').innerHTML = ''; document.getElementById('newOcrStatus').innerHTML = '';
+            clearSketch('canvasAgenda'); newFileData = { type: '', data: '', name: '' };
+            alert("Erfolgreich gespeichert!");
+        }
+
+        function addReklamation(alertUser = true) {
+            const auftrag = document.getElementById('reklAuftrag').value;
+            const titel = document.getElementById('reklTitel').value;
+            if (!titel && !auftrag) { if (alertUser) alert("Bitte mindestens Beschreibung eingeben!"); return null; }
+            const leiterVal = document.getElementById('optLeiterRekl').classList.contains('open') ? document.getElementById('reklLeiter').value : 'Daniel';
+
+            const t = {
+                id: 'task_' + Date.now(), isReklamation: true, reklType: document.getElementById('reklType').value,
+                auftrag, auftragsnummer: document.getElementById('reklNummer').value, text: titel || 'Reklamation',
+                leiter: leiterVal,
+                details: document.getElementById('reklDetails').value,
+                antwortLeiter: '', problem: '',
+                sketch: getSketchData('canvasRekl'),
+                fileData: reklFileData.data ? { ...reklFileData } : null,
+                done: false,
+                createdAt: getFormattedTimestamp()
+            };
+            tasks.push(t);
+            persistLocally();
+            saveSingleTaskToCloud(t);
+            document.getElementById('reklAuftrag').value = ''; document.getElementById('reklNummer').value = '';
+            document.getElementById('reklTitel').value = ''; document.getElementById('reklDetails').value = '';
+            document.getElementById('reklFilePreview').innerHTML = ''; document.getElementById('reklOcrStatus').innerHTML = '';
+            clearSketch('canvasRekl'); reklFileData = { type: '', data: '', name: '' };
+            if (alertUser) alert("Erfolgreich gespeichert!");
+            return t;
+        }
+
+        function sendReklamationDirectMail() {
+            const t = addReklamation(false); if (!t) return;
+            switchTab('mail');
+            document.getElementById('mailTemplateSelect').value = 'neubestellung';
+            loadMailTemplate();
+            
+            let bodyText = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
+            document.getElementById('mailBody').value = bodyText;
+            updateMailtoLink();
+            archiveCurrentMail();
+        }
+
+        function renderLeiter() {
+            const grid = document.getElementById('leiterGrid'); if (!grid) return;
+            const today = new Date().toISOString().split('T')[0];
+            const sortedLeiter = getSortedLeiterList();
+            grid.innerHTML = sortedLeiter.map(name => {
+                const openCount = tasks.filter(t => t.leiter === name && !t.done).length;
+                const vac = leiterVacations[name];
+                let isVac = vac && vac.start && vac.end && today >= vac.start && today <= vac.end;
+                let vacText = isVac ? `${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}` : '';
+                return `
+                    <div class="leiter-card ${isVac ? 'is-vacation' : (openCount > 0 ? 'has-tasks' : '')}" onclick="openLeiterDetail('${name}')">
+                        <div style="font-weight:bold;">${name}</div>
+                        <div style="margin-top:6px;">
+                            ${isVac ? `<span class="badge badge-orange" style="font-size:0.65rem;">🏖️ ${vacText}</span>` : (openCount > 0 ? `<span class="badge badge-red">${openCount} Offen</span>` : '<span class="badge badge-green">OK</span>')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openLeiterDetail(name) {
+            currentSelectedLeiter = name; document.getElementById('selectedLeiterTitle').innerText = `👷 ${name}`;
+            document.getElementById('leiterDetailCard').style.display = 'block'; leiterFilterState = 'offen'; renderLeiterTasks(name);
+        }
+        function closeLeiterDetail() { document.getElementById('leiterDetailCard').style.display = 'none'; currentSelectedLeiter = null; }
+        function renderLeiterTasks(name) {
+            const container = document.getElementById('leiterTaskList');
+            let list = tasks.filter(t => t.leiter === name && (leiterFilterState === 'offen' ? !t.done : t.done));
+            container.innerHTML = list.length === 0 ? "<p style='color:var(--text-muted);'>Keine Einträge.</p>" : sortTaskList(list, document.getElementById('leiterSortSelect').value).map(renderTaskRowHTML).join('');
+        }
+
+        function renderStartOpenTasks() {
+            const list = document.getElementById('startOpenTasksList'); if (!list) return;
+            const q = (document.getElementById('startSearchInput')?.value || '').toLowerCase();
+            let openTasks = tasks.filter(t => !t.done && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted);'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'date').map(renderTaskRowHTML).join('');
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('agendaList'); if (!list) return;
+            const q = (document.getElementById('agendaSearchInput')?.value || '').toLowerCase();
+            let filtered = tasks.filter(t => !t.isReklamation && (agendaFilterState === 'offen' ? !t.done : t.done) && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Aufgaben.</p>" : sortTaskList(filtered, document.getElementById('agendaSortSelect').value).map(renderTaskRowHTML).join('');
+        }
+
+        function renderReklamationen() {
+            const list = document.getElementById('reklamationList'); if (!list) return;
+            const q = (document.getElementById('reklSearchInput')?.value || '').toLowerCase();
+            let filtered = tasks.filter(t => t.isReklamation && (reklFilterState === 'offen' ? !t.done : t.done) && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Reklamationen.</p>" : sortTaskList(filtered, document.getElementById('reklSortSelect').value).map(renderTaskRowHTML).join('');
+        }
+
+        function renderTaskRowHTML(t) {
+            let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
+            let sketchHTML = t.sketch ? `<div style="margin-top:8px;"><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
+            
+            let dateStr = t.createdAt || '29.10.2026 07:00';
+            let dateInfo = `<div class="task-meta-dates">📅 Erstellt am: ${dateStr}${t.updatedAt ? ' | ✏️ Bearbeitet am: ' + t.updatedAt : ''}</div>`;
+
+            return `
+                <div class="item-row">
+                    <div style="flex:1;">
+                        <strong style="text-decoration: ${t.done ? 'line-through' : 'none'}; color: var(--rubner-red);">${t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 ' : '📦 ') : ''}${t.auftrag || t.text}</strong><br>
+                        ${t.leiter && t.leiter !== '-' ? `<small style="color:var(--text-muted)">Leiter: <strong>${t.leiter}</strong></small><br>` : ''}
+                        <div class="task-details-list">
+                            ${t.auftragsnummer ? `<div><strong>Nr:</strong> ${t.auftragsnummer}</div>` : ''}
+                            ${t.text ? `<div><strong>Tür / Artikel:</strong> ${t.text}</div>` : ''}
+                            ${t.details ? `<div><strong>Details:</strong> ${t.details}</div>` : ''}
+                            ${t.antwortLeiter ? `<div><strong>Antwort von Leiter:</strong> ${t.antwortLeiter}</div>` : ''}
+                            ${t.problem ? `<div style="color:var(--rubner-red)"><strong>Problem:</strong> ${t.problem}</div>` : ''}
+                        </div>
+                        ${dateInfo}
+                        ${sketchHTML}${fileHTML}
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <button class="btn btn-secondary" onclick="toggleTask('${t.id}')">${t.done ? '✓' : 'Erledigt'}</button>
+                        <button class="btn btn-secondary" onclick="openEditModal('${t.id}')">✏️</button>
+                        <button class="btn-mail-action" onclick="forwardTaskToMail('${t.id}')" title="Per Mail weiterleiten">📧</button>
+                        <button class="btn-send-collega" onclick="sendTaskToCollega('${t.id}')" title="An Kollegen senden">📲</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openEditModal(id) {
+            const t = tasks.find(x => x.id === id); if (!t) return;
+            document.getElementById('editTaskId').value = t.id;
+            document.getElementById('editTaskAuftrag').value = t.auftrag || '';
+            document.getElementById('editTaskAuftragsnummer').value = t.auftragsnummer || '';
+            document.getElementById('editTaskText').value = t.text || '';
+            document.getElementById('editTaskLeiter').value = t.leiter || '-';
+            document.getElementById('editTaskDetails').value = t.details || '';
+            document.getElementById('editTaskAntwortLeiter').value = t.antwortLeiter || '';
+            document.getElementById('editTaskProblem').value = t.problem || '';
+            
+            editFileData = t.fileData ? { ...t.fileData } : { type: '', data: '', name: '' };
+            document.getElementById('editFilePreview').innerHTML = editFileData.name ? `Aktuelle Datei: ${editFileData.name}` : '';
+
+            setTimeout(() => { initCanvas('canvasEdit'); loadSketchData('canvasEdit', t.sketch); }, 50);
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+        
+        function saveTaskEdit() {
+            const id = document.getElementById('editTaskId').value;
+            let updatedTask = null;
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    updatedTask = {
+                        ...t, 
+                        auftrag: document.getElementById('editTaskAuftrag').value, 
+                        auftragsnummer: document.getElementById('editTaskAuftragsnummer').value,
+                        text: document.getElementById('editTaskText').value, 
+                        leiter: document.getElementById('editTaskLeiter').value,
+                        details: document.getElementById('editTaskDetails').value, 
+                        antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
+                        problem: document.getElementById('editTaskProblem').value, 
+                        sketch: getSketchData('canvasEdit') || t.sketch,
+                        fileData: editFileData.data ? { ...editFileData } : t.fileData,
+                        updatedAt: getFormattedTimestamp(),
+                        createdAt: t.createdAt || getFormattedTimestamp()
+                    };
+                    return updatedTask;
+                }
+                return t;
+            });
+            closeEditModal(); 
+            persistLocally();
+            if (updatedTask) {
+                saveSingleTaskToCloud(updatedTask);
+            }
+            alert("Änderungen erfolgreich gespeichert!");
+        }
+
+        function deleteTask() {
+            const id = document.getElementById('editTaskId').value;
+            if (confirm("Wirklich löschen?")) {
+                tasks = tasks.filter(t => t.id !== id);
+                closeEditModal();
+                persistLocally();
+                deleteSingleTaskFromCloud(id);
+            }
+        }
+
+        function toggleTask(id) {
+            let changedTask = null;
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    changedTask = { ...t, done: !t.done, updatedAt: getFormattedTimestamp() };
+                    return changedTask;
+                }
+                return t;
+            });
+            persistLocally();
+            if (changedTask) {
+                saveSingleTaskToCloud(changedTask);
+            }
+        }
+
+        function renderStats() {
+            const open = tasks.filter(t => !t.done).length;
+            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | 🟢 Erledigt: ${tasks.length - open}`;
+        }
+
+        function renderAll() {
+            populateLeiterDropdowns(); 
+            populateSoccherDropdowns();
+            renderSoccherCart();
+            renderSavedSoccherOrders();
+            renderMailArchive();
+            renderLeiter(); renderStartOpenTasks(); renderTasks(); renderReklamationen(); renderStats();
+            if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
+        }
+
+        window.onload = function() {
+            const now = new Date();
+            document.getElementById('currentDateDisplay').innerText = now.toLocaleDateString('de-DE');
+            document.getElementById('headerKwDisplay').innerText = `KW ${getWeekNumber(now)}`;
+            populateMailTemplateDropdown();
+            loadLocalData();
+            setupRealtimeSync();
+        };
+    </script>
+</body>
+</html>
