@@ -807,7 +807,7 @@
 
         let isApplyingRemoteData = false;
         let realtimeUnsubscribe = null;
-        let localWriteCooldownUntil = 0;
+        let pendingLocalTaskUpdates = {};
 
         function mergeLeiterLists(remoteList) {
             const combined = new Set([...DEFAULT_LEITER]);
@@ -1126,38 +1126,71 @@
             renderAll();
         }
 
-        function markLocalWrite() {
-            localWriteCooldownUntil = Date.now() + 1800;
-        }
-
         function saveSingleTaskToCloud(task) {
             if (!window.FB_db || !task || !task.id || isApplyingRemoteData) return Promise.resolve();
-            markLocalWrite();
             const copy = { ...task };
             delete copy.id;
+            pendingLocalTaskUpdates[task.id] = {
+                task: copy,
+                expiresAt: Date.now() + 2500
+            };
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + task.id);
-            return window.FB_set(taskRef, copy).catch(err => console.log("Task sync error:", err));
+            const writeFn = window.FB_update || window.FB_set;
+            return writeFn(taskRef, copy)
+                .then(() => {
+                    if (pendingLocalTaskUpdates[task.id]) {
+                        pendingLocalTaskUpdates[task.id].expiresAt = Date.now() + 800;
+                    }
+                })
+                .catch(err => console.log("Task sync error:", err));
         }
 
         function deleteSingleTaskFromCloud(taskId) {
             if (!window.FB_db || !taskId || isApplyingRemoteData) return Promise.resolve();
-            markLocalWrite();
+            pendingLocalTaskUpdates[taskId] = {
+                deleted: true,
+                expiresAt: Date.now() + 2500
+            };
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
             return window.FB_remove(taskRef).catch(err => console.log("Task delete error:", err));
         }
 
         function applyCloudSnapshot(data) {
-            if (!data) return;
-            if (!isApplyingRemoteData && Date.now() < localWriteCooldownUntil) {
-                return;
-            }
+            if (!data || isApplyingRemoteData) return;
             isApplyingRemoteData = true;
             try {
+                const now = Date.now();
                 if (data.tasks && typeof data.tasks === "object") {
-                    tasks = Object.keys(data.tasks).map(key => ({ id: key, ...data.tasks[key] }));
+                    const mergedMap = {};
+                    Object.keys(data.tasks).forEach(key => {
+                        const pending = pendingLocalTaskUpdates[key];
+                        if (pending && now < pending.expiresAt) {
+                            if (!pending.deleted && pending.task) {
+                                mergedMap[key] = { id: key, ...pending.task };
+                            }
+                            return;
+                        }
+                        mergedMap[key] = { id: key, ...data.tasks[key] };
+                    });
+
+                    Object.keys(pendingLocalTaskUpdates).forEach(key => {
+                        const pending = pendingLocalTaskUpdates[key];
+                        if (pending && now < pending.expiresAt && !pending.deleted && pending.task && !mergedMap[key]) {
+                            mergedMap[key] = { id: key, ...pending.task };
+                        }
+                    });
+
+                    tasks = Object.values(mergedMap);
                 } else {
                     tasks = [];
                 }
+
+                Object.keys(pendingLocalTaskUpdates).forEach(key => {
+                    if (now >= pendingLocalTaskUpdates[key].expiresAt) {
+                        delete pendingLocalTaskUpdates[key];
+                    }
+                });
+
                 localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
 
                 leiterList = mergeLeiterLists(data.leiterList);
@@ -1210,7 +1243,7 @@
             if (!window.FB_db || !window.FB_get || !window.FB_ref) {
                 return alert("Firebase ist noch nicht verbunden. Bitte Seite kurz neu laden.");
             }
-            localWriteCooldownUntil = 0;
+            pendingLocalTaskUpdates = {};
             const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
             window.FB_get(userRef).then((snapshot) => {
                 if (snapshot.exists()) {
@@ -1242,7 +1275,6 @@
             renderAll();
             
             if (window.FB_db && !isApplyingRemoteData && options.forceFullCloudWrite) {
-                markLocalWrite();
                 let tasksObj = {};
                 tasks.forEach(t => { let copy = {...t}; delete copy.id; tasksObj[t.id] = copy; });
                 const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
@@ -2294,32 +2326,28 @@
         
         function saveTaskEdit() {
             const id = document.getElementById('editTaskId').value;
-            let updatedTask = null;
-            tasks = tasks.map(t => {
-                if (t.id === id) {
-                    updatedTask = {
-                        ...t, 
-                        auftrag: document.getElementById('editTaskAuftrag').value, 
-                        auftragsnummer: document.getElementById('editTaskAuftragsnummer').value,
-                        text: document.getElementById('editTaskText').value, 
-                        leiter: document.getElementById('editTaskLeiter').value,
-                        details: document.getElementById('editTaskDetails').value, 
-                        antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
-                        problem: document.getElementById('editTaskProblem').value, 
-                        sketch: getSketchData('canvasEdit') || t.sketch,
-                        fileData: editFileData.data ? { ...editFileData } : t.fileData,
-                        updatedAt: getFormattedTimestamp(),
-                        createdAt: t.createdAt || getFormattedTimestamp()
-                    };
-                    return updatedTask;
-                }
-                return t;
-            });
-            closeEditModal(); 
+            const existing = tasks.find(t => t.id === id);
+            if (!existing) return;
+
+            const updatedTask = {
+                ...existing,
+                auftrag: document.getElementById('editTaskAuftrag').value,
+                auftragsnummer: document.getElementById('editTaskAuftragsnummer').value,
+                text: document.getElementById('editTaskText').value,
+                leiter: document.getElementById('editTaskLeiter').value,
+                details: document.getElementById('editTaskDetails').value,
+                antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
+                problem: document.getElementById('editTaskProblem').value,
+                sketch: getSketchData('canvasEdit') || existing.sketch,
+                fileData: editFileData.data ? { ...editFileData } : existing.fileData,
+                updatedAt: getFormattedTimestamp(),
+                createdAt: existing.createdAt || getFormattedTimestamp()
+            };
+
+            tasks = tasks.map(t => t.id === id ? updatedTask : t);
+            closeEditModal();
             persistLocally();
-            if (updatedTask) {
-                saveSingleTaskToCloud(updatedTask);
-            }
+            saveSingleTaskToCloud(updatedTask);
             alert("Änderungen erfolgreich gespeichert!");
         }
 
