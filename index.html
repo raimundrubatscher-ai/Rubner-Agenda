@@ -166,6 +166,7 @@
         .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.82rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
 
         .btn-secondary { background-color: #F1F5F9; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.85rem; font-weight: bold; box-shadow: none; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; }
+        .btn-wait { background-color: #FFFBEB; color: #B45309; width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: bold; box-shadow: none; border: 1px solid #F59E0B; border-radius: 8px; cursor: pointer; }
         .btn-send-collega { background-color: #2563EB; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .btn-mail-action { background-color: #059669; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .btn-toggle { background-color: #E2E8F0; color: var(--rubner-gray); border: 1px dashed var(--rubner-gray); width: 100%; padding: 9px; font-weight: bold; font-size: 0.85rem; border-radius: 8px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
@@ -175,9 +176,21 @@
         .photo-box { background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.84rem; color: #115E59; }
         .ocr-raw-box { margin-top: 8px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; font-size: 0.78rem; color: #334155; max-height: 95px; overflow-y: auto; white-space: pre-wrap; display: none; }
 
-        .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-        .sub-tab-btn { flex: 1; background: #E2E8F0; border: none; padding: 9px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+        .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .sub-tab-btn { flex: 1; min-width: 90px; background: #E2E8F0; border: none; padding: 9px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
         .sub-tab-btn.active { background: var(--rubner-red); color: white; }
+
+        .wait-badge {
+            display: inline-block;
+            background: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #F59E0B;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 6px;
+        }
 
         .sketch-container { border: 1px solid var(--border-color); border-radius: 8px; background-color: #FFFFFF; position: relative; margin-top: 6px; }
         .sketch-canvas { border-radius: 8px; width: 100%; height: 220px; touch-action: none; background: #FFFFFF; cursor: crosshair; }
@@ -458,6 +471,7 @@
                 <div class="card-title">📋 Aufgaben-Übersicht</div>
                 <div class="sub-tabs">
                     <button class="sub-tab-btn active" id="btnFilterAgendaOffen" onclick="setAgendaFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterAgendaWartestand" onclick="setAgendaFilter('wartestand')">⏸️ Wartestand</button>
                     <button class="sub-tab-btn" id="btnFilterAgendaErledigt" onclick="setAgendaFilter('erledigt')">🟢 Erledigt</button>
                 </div>
                 <div class="search-box">
@@ -556,6 +570,7 @@
                 <div class="card-title">📦 Reklamationen & Neubestellungen Übersicht</div>
                 <div class="sub-tabs">
                     <button class="sub-tab-btn active" id="btnFilterReklOffen" onclick="setReklFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterReklWartestand" onclick="setReklFilter('wartestand')">⏸️ Wartestand</button>
                     <button class="sub-tab-btn" id="btnFilterReklErledigt" onclick="setReklFilter('erledigt')">🟢 Erledigt</button>
                 </div>
                 <div class="search-box">
@@ -734,6 +749,7 @@
                 </div>
                 <div class="sub-tabs">
                     <button class="sub-tab-btn active" id="btnFilterLeiterOffen" onclick="setLeiterFilter('offen')">🔴 Offen</button>
+                    <button class="sub-tab-btn" id="btnFilterLeiterWartestand" onclick="setLeiterFilter('wartestand')">⏸️ Wartestand</button>
                     <button class="sub-tab-btn" id="btnFilterLeiterErledigt" onclick="setLeiterFilter('erledigt')">🟢 Erledigt</button>
                 </div>
                 <div class="sort-box">
@@ -805,6 +821,25 @@
     </main>
 
     <!-- MODALS -->
+    <div id="waitModal" class="modal">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="card-title">
+                <span>⏸️ In Wartestand setzen</span>
+                <button class="btn-secondary" onclick="closeWaitModal()">X</button>
+            </div>
+            <input type="hidden" id="waitTaskId">
+            <div class="form-group">
+                <label>Wartestand bis (optional – danach wieder offen):</label>
+                <input type="date" id="waitUntilDate">
+                <small style="color:var(--text-muted); display:block; margin-top:4px;">Leer lassen für unbefristeten Wartestand bis zur manuellen Rückkehr.</small>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn" onclick="confirmWaitStatus()">⏸️ Wartestand speichern</button>
+                <button class="btn-secondary" onclick="closeWaitModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
     <div id="calendarModal" class="modal">
         <div class="modal-content" style="max-width: 650px;">
             <div class="cal-header">
@@ -875,6 +910,18 @@
             <div class="form-group"><label>Details:</label><textarea id="editTaskDetails" rows="2"></textarea></div>
             <div class="form-group"><label>Antwort von Leiter:</label><input type="text" id="editTaskAntwortLeiter"></div>
             <div class="form-group"><label>Problem:</label><input type="text" id="editTaskProblem"></div>
+            <div class="form-group">
+                <label>Status:</label>
+                <select id="editTaskStatus" onchange="toggleEditWaitDate()">
+                    <option value="offen">🔴 Offen</option>
+                    <option value="wartestand">⏸️ Wartestand</option>
+                    <option value="erledigt">🟢 Erledigt</option>
+                </select>
+            </div>
+            <div class="form-group" id="editWaitUntilGroup" style="display:none;">
+                <label>Wartestand bis (optional):</label>
+                <input type="date" id="editTaskWaitUntil">
+            </div>
             <div class="form-group">
                 <label>✏️ Skizze bearbeiten / neu zeichnen:</label>
                 <div class="sketch-container">
@@ -965,6 +1012,93 @@
         function getTodayIsoDate() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // --- WARTESTAND-LOGIK & AUTOMATISCHE RÜCKKEHR ---
+        function expireDueWaitingTasks() {
+            const today = getTodayIsoDate();
+            let changedIds = [];
+            tasks = tasks.map(t => {
+                if (!t.done && t.status === 'wartestand' && t.waitUntil && today >= t.waitUntil) {
+                    const updatedAt = getFormattedTimestamp();
+                    changedIds.push({ id: t.id, updatedAt });
+                    return { ...t, status: 'offen', waitUntil: '', updatedAt };
+                }
+                return t;
+            });
+            if (changedIds.length > 0) {
+                try {
+                    localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+                } catch (e) {}
+                changedIds.forEach(item => {
+                    patchTaskFieldsInCloud(item.id, { status: 'offen', waitUntil: '', updatedAt: item.updatedAt });
+                });
+            }
+        }
+
+        function getEffectiveTaskStatus(t) {
+            if (t.done) return 'erledigt';
+            const today = getTodayIsoDate();
+            if (t.status === 'wartestand') {
+                if (t.waitUntil && today >= t.waitUntil) {
+                    return 'offen';
+                }
+                return 'wartestand';
+            }
+            return 'offen';
+        }
+
+        function openWaitModal(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('waitTaskId').value = id;
+            document.getElementById('waitUntilDate').value = t.waitUntil || '';
+            document.getElementById('waitModal').style.display = 'block';
+        }
+
+        function closeWaitModal() {
+            document.getElementById('waitModal').style.display = 'none';
+        }
+
+        function confirmWaitStatus() {
+            const id = document.getElementById('waitTaskId').value;
+            const waitUntil = document.getElementById('waitUntilDate').value || '';
+            const existing = tasks.find(t => t.id === id);
+            if (!existing) return;
+
+            const today = getTodayIsoDate();
+            const shouldReopenImmediately = Boolean(waitUntil && today >= waitUntil);
+            const nextStatus = shouldReopenImmediately ? 'offen' : 'wartestand';
+            const finalWaitUntil = shouldReopenImmediately ? '' : waitUntil;
+            const updatedAt = getFormattedTimestamp();
+
+            const patched = {
+                status: nextStatus,
+                waitUntil: finalWaitUntil,
+                done: false,
+                updatedAt
+            };
+
+            tasks = tasks.map(t => t.id === id ? { ...t, ...patched } : t);
+            closeWaitModal();
+            persistLocally();
+            patchTaskFieldsInCloud(id, patched);
+        }
+
+        function returnFromWaitToOpen(id) {
+            const existing = tasks.find(t => t.id === id);
+            if (!existing) return;
+            const updatedAt = getFormattedTimestamp();
+            const patched = { status: 'offen', waitUntil: '', done: false, updatedAt };
+            tasks = tasks.map(t => t.id === id ? { ...t, ...patched } : t);
+            persistLocally();
+            patchTaskFieldsInCloud(id, patched);
+        }
+
+        function toggleEditWaitDate() {
+            const st = document.getElementById('editTaskStatus').value;
+            const grp = document.getElementById('editWaitUntilGroup');
+            if (grp) grp.style.display = st === 'wartestand' ? 'block' : 'none';
         }
 
         function parseIsoDateLocal(isoStr) {
@@ -1443,6 +1577,7 @@
             soccherBases = JSON.parse(localStorage.getItem('rubner_soccher_bases')) || DEFAULT_SOCCHER_BASES;
             soccherNotes = JSON.parse(localStorage.getItem('rubner_soccher_notes')) || DEFAULT_SOCCHER_NOTES;
             
+            expireDueWaitingTasks();
             document.getElementById('userCodeDisplay').innerText = currentUserCode;
             renderAll();
         }
@@ -1782,9 +1917,27 @@
             }
         }
 
-        function setAgendaFilter(s) { agendaFilterState = s; document.getElementById('btnFilterAgendaOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterAgendaErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; renderTasks(); }
-        function setReklFilter(s) { reklFilterState = s; document.getElementById('btnFilterReklOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterReklErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; renderReklamationen(); }
-        function setLeiterFilter(s) { leiterFilterState = s; document.getElementById('btnFilterLeiterOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn'; document.getElementById('btnFilterLeiterErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn'; if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter); }
+        function setAgendaFilter(s) {
+            agendaFilterState = s;
+            document.getElementById('btnFilterAgendaOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterAgendaWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterAgendaErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            renderTasks();
+        }
+        function setReklFilter(s) {
+            reklFilterState = s;
+            document.getElementById('btnFilterReklOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterReklWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterReklErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            renderReklamationen();
+        }
+        function setLeiterFilter(s) {
+            leiterFilterState = s;
+            document.getElementById('btnFilterLeiterOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterLeiterWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            document.getElementById('btnFilterLeiterErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
+        }
 
         function openFullscreenImage(src) { document.getElementById('fullscreenImg').src = src; document.getElementById('imageModal').style.display = 'flex'; }
         function closeImageModal() { document.getElementById('imageModal').style.display = 'none'; }
@@ -2511,6 +2664,8 @@
                 problem: document.getElementById('taskProblem').value,
                 sketch: getSketchData('canvasAgenda'),
                 fileData: newFileData.data ? { ...newFileData } : null,
+                status: 'offen',
+                waitUntil: '',
                 done: false,
                 createdAt: getFormattedTimestamp()
             };
@@ -2541,6 +2696,8 @@
                 antwortLeiter: '', problem: '',
                 sketch: getSketchData('canvasRekl'),
                 fileData: reklFileData.data ? { ...reklFileData } : null,
+                status: 'offen',
+                waitUntil: '',
                 done: false,
                 createdAt: getFormattedTimestamp()
             };
@@ -2574,7 +2731,7 @@
             const today = getTodayIsoDate();
             const sortedLeiter = getSortedLeiterList();
             grid.innerHTML = sortedLeiter.map(name => {
-                const openCount = tasks.filter(t => t.leiter === name && !t.done).length;
+                const openCount = tasks.filter(t => t.leiter === name && getEffectiveTaskStatus(t) === 'offen').length;
                 const vac = leiterVacations[name];
                 let isVac = vac && vac.start && vac.end && today >= vac.start && today <= vac.end;
                 let vacText = isVac ? `${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}` : '';
@@ -2591,47 +2748,68 @@
 
         function openLeiterDetail(name) {
             currentSelectedLeiter = name; document.getElementById('selectedLeiterTitle').innerText = `👷 ${name}`;
-            document.getElementById('leiterDetailCard').style.display = 'block'; leiterFilterState = 'offen'; renderLeiterTasks(name);
+            document.getElementById('leiterDetailCard').style.display = 'block'; leiterFilterState = 'offen';
+            document.getElementById('btnFilterLeiterOffen').className = 'sub-tab-btn active';
+            document.getElementById('btnFilterLeiterWartestand').className = 'sub-tab-btn';
+            document.getElementById('btnFilterLeiterErledigt').className = 'sub-tab-btn';
+            renderLeiterTasks(name);
         }
         function closeLeiterDetail() { document.getElementById('leiterDetailCard').style.display = 'none'; currentSelectedLeiter = null; }
         function renderLeiterTasks(name) {
             const container = document.getElementById('leiterTaskList');
-            let list = tasks.filter(t => t.leiter === name && (leiterFilterState === 'offen' ? !t.done : t.done));
+            let list = tasks.filter(t => t.leiter === name && getEffectiveTaskStatus(t) === leiterFilterState);
             container.innerHTML = list.length === 0 ? "<p style='color:var(--text-muted);'>Keine Einträge.</p>" : sortTaskList(list, document.getElementById('leiterSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderStartOpenTasks() {
             const list = document.getElementById('startOpenTasksList'); if (!list) return;
             const q = (document.getElementById('startSearchInput')?.value || '').toLowerCase();
-            let openTasks = tasks.filter(t => !t.done && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            let openTasks = tasks.filter(t => getEffectiveTaskStatus(t) === 'offen' && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
             list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted);'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'date').map(renderTaskRowHTML).join('');
         }
 
         function renderTasks() {
             const list = document.getElementById('agendaList'); if (!list) return;
             const q = (document.getElementById('agendaSearchInput')?.value || '').toLowerCase();
-            let filtered = tasks.filter(t => !t.isReklamation && (agendaFilterState === 'offen' ? !t.done : t.done) && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            let filtered = tasks.filter(t => !t.isReklamation && getEffectiveTaskStatus(t) === agendaFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
             list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Aufgaben.</p>" : sortTaskList(filtered, document.getElementById('agendaSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderReklamationen() {
             const list = document.getElementById('reklamationList'); if (!list) return;
             const q = (document.getElementById('reklSearchInput')?.value || '').toLowerCase();
-            let filtered = tasks.filter(t => t.isReklamation && (reklFilterState === 'offen' ? !t.done : t.done) && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            let filtered = tasks.filter(t => t.isReklamation && getEffectiveTaskStatus(t) === reklFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
             list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Reklamationen.</p>" : sortTaskList(filtered, document.getElementById('reklSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderTaskRowHTML(t) {
+            const effStatus = getEffectiveTaskStatus(t);
             let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
             let sketchHTML = t.sketch ? `<div style="margin-top:8px;"><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
             
             let dateStr = t.createdAt || '10.12.2026 07:00';
             let dateInfo = `<div class="task-meta-dates">📅 Erstellt am: ${dateStr}${t.updatedAt ? ' | ✏️ Bearbeitet am: ' + t.updatedAt : ''}</div>`;
 
+            let waitBadge = '';
+            if (effStatus === 'wartestand') {
+                waitBadge = `<span class="wait-badge">⏸️ Wartestand${t.waitUntil ? ' bis ' + formatDateDe(t.waitUntil) : ''}</span>`;
+            }
+
+            let actionBtn = '';
+            if (effStatus === 'wartestand') {
+                actionBtn = `<button class="btn btn-secondary" onclick="returnFromWaitToOpen('${t.id}')" title="Zurück auf Offen">▶ Offen</button>`;
+            } else {
+                actionBtn = `<button class="btn btn-secondary" onclick="toggleTask('${t.id}')">${t.done ? '✓' : 'Erledigt'}</button>`;
+            }
+
+            let waitActionBtn = effStatus !== 'wartestand'
+                ? `<button class="btn-wait" onclick="openWaitModal('${t.id}')" title="In Wartestand setzen">⏸️ Warten</button>`
+                : '';
+
             return `
                 <div class="item-row">
                     <div style="flex:1;">
-                        <strong style="text-decoration: ${t.done ? 'line-through' : 'none'}; color: var(--rubner-red);">${t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 ' : '📦 ') : ''}${t.auftrag || t.text}</strong><br>
+                        <strong style="text-decoration: ${t.done ? 'line-through' : 'none'}; color: var(--rubner-red);">${t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 ' : '📦 ') : ''}${t.auftrag || t.text}</strong>${waitBadge}<br>
                         ${t.leiter && t.leiter !== '-' ? `<small style="color:var(--text-muted)">Leiter: <strong>${t.leiter}</strong></small><br>` : ''}
                         <div class="task-details-list">
                             ${t.auftragsnummer ? `<div><strong>Nr:</strong> ${t.auftragsnummer}</div>` : ''}
@@ -2644,7 +2822,8 @@
                         ${sketchHTML}${fileHTML}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px;">
-                        <button class="btn btn-secondary" onclick="toggleTask('${t.id}')">${t.done ? '✓' : 'Erledigt'}</button>
+                        ${actionBtn}
+                        ${waitActionBtn}
                         <button class="btn btn-secondary" onclick="openEditModal('${t.id}')">✏️</button>
                         <button class="btn-mail-action" onclick="forwardTaskToMail('${t.id}')" title="Per Mail weiterleiten">📧</button>
                         <button class="btn-send-collega" onclick="sendTaskToCollega('${t.id}')" title="An Kollegen senden">📲</button>
@@ -2663,6 +2842,11 @@
             document.getElementById('editTaskDetails').value = t.details || '';
             document.getElementById('editTaskAntwortLeiter').value = t.antwortLeiter || '';
             document.getElementById('editTaskProblem').value = t.problem || '';
+
+            const effStatus = getEffectiveTaskStatus(t);
+            document.getElementById('editTaskStatus').value = effStatus;
+            document.getElementById('editTaskWaitUntil').value = effStatus === 'wartestand' ? (t.waitUntil || '') : '';
+            toggleEditWaitDate();
             
             editFileData = t.fileData ? { ...t.fileData } : { type: '', data: '', name: '' };
             document.getElementById('editFilePreview').innerHTML = editFileData.name ? `Aktuelle Datei: ${editFileData.name}` : '';
@@ -2678,6 +2862,17 @@
             const existing = tasks.find(t => t.id === id);
             if (!existing) return;
 
+            const chosenStatus = document.getElementById('editTaskStatus').value;
+            let waitUntil = chosenStatus === 'wartestand' ? (document.getElementById('editTaskWaitUntil').value || '') : '';
+            let finalStatus = chosenStatus;
+            let isDone = chosenStatus === 'erledigt';
+
+            if (chosenStatus === 'wartestand' && waitUntil && getTodayIsoDate() >= waitUntil) {
+                finalStatus = 'offen';
+                waitUntil = '';
+                isDone = false;
+            }
+
             const updatedAt = getFormattedTimestamp();
             const patchedFields = {
                 auftrag: document.getElementById('editTaskAuftrag').value,
@@ -2687,6 +2882,9 @@
                 details: document.getElementById('editTaskDetails').value,
                 antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
                 problem: document.getElementById('editTaskProblem').value,
+                status: finalStatus,
+                waitUntil: waitUntil,
+                done: isDone,
                 sketch: getSketchData('canvasEdit') || existing.sketch || null,
                 fileData: editFileData.data ? { ...editFileData } : (existing.fileData || null),
                 updatedAt: updatedAt,
@@ -2720,19 +2918,24 @@
             if (!existing) return;
 
             const nextDone = !existing.done;
+            const nextStatus = nextDone ? 'erledigt' : 'offen';
             const updatedAt = getFormattedTimestamp();
-            tasks = tasks.map(t => t.id === id ? { ...t, done: nextDone, updatedAt } : t);
+            const patched = { done: nextDone, status: nextStatus, waitUntil: '', updatedAt };
+            tasks = tasks.map(t => t.id === id ? { ...t, ...patched } : t);
             persistLocally();
-            patchTaskFieldsInCloud(id, { done: nextDone, updatedAt });
+            patchTaskFieldsInCloud(id, patched);
         }
 
         function renderStats() {
-            const open = tasks.filter(t => !t.done).length;
+            const open = tasks.filter(t => getEffectiveTaskStatus(t) === 'offen').length;
+            const waiting = tasks.filter(t => getEffectiveTaskStatus(t) === 'wartestand').length;
+            const done = tasks.filter(t => getEffectiveTaskStatus(t) === 'erledigt').length;
             const journalCount = Object.values(generalJournal).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
-            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | 🟢 Erledigt: ${tasks.length - open} | 📖 Bucheinträge: ${journalCount}`;
+            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | ⏸️ Wartestand: ${waiting} | 🟢 Erledigt: ${done} | 📖 Bucheinträge: ${journalCount}`;
         }
 
         function renderAll() {
+            expireDueWaitingTasks();
             populateLeiterDropdowns(); 
             populateSoccherDropdowns();
             renderSoccherCart();
