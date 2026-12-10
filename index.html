@@ -137,7 +137,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, update, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         const firebaseConfig = {
           apiKey: "AIzaSyDzRnD0ZqcvAT6g1KKFRXbY5NiPqr4-B8U",
@@ -155,6 +155,8 @@
         window.FB_db = db;
         window.FB_ref = ref;
         window.FB_set = set;
+        window.FB_update = update;
+        window.FB_remove = remove;
         window.FB_get = get;
         window.FB_onValue = onValue;
 
@@ -805,6 +807,7 @@
 
         let isApplyingRemoteData = false;
         let realtimeUnsubscribe = null;
+        let localWriteCooldownUntil = 0;
 
         function mergeLeiterLists(remoteList) {
             const combined = new Set([...DEFAULT_LEITER]);
@@ -1123,22 +1126,31 @@
             renderAll();
         }
 
+        function markLocalWrite() {
+            localWriteCooldownUntil = Date.now() + 1800;
+        }
+
         function saveSingleTaskToCloud(task) {
-            if (!window.FB_db || !task || !task.id || isApplyingRemoteData) return;
+            if (!window.FB_db || !task || !task.id || isApplyingRemoteData) return Promise.resolve();
+            markLocalWrite();
             const copy = { ...task };
             delete copy.id;
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + task.id);
-            window.FB_set(taskRef, copy).catch(err => console.log("Task sync error:", err));
+            return window.FB_set(taskRef, copy).catch(err => console.log("Task sync error:", err));
         }
 
         function deleteSingleTaskFromCloud(taskId) {
-            if (!window.FB_db || !taskId || isApplyingRemoteData) return;
+            if (!window.FB_db || !taskId || isApplyingRemoteData) return Promise.resolve();
+            markLocalWrite();
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
-            window.FB_set(taskRef, null).catch(err => console.log("Task delete error:", err));
+            return window.FB_remove(taskRef).catch(err => console.log("Task delete error:", err));
         }
 
         function applyCloudSnapshot(data) {
             if (!data) return;
+            if (!isApplyingRemoteData && Date.now() < localWriteCooldownUntil) {
+                return;
+            }
             isApplyingRemoteData = true;
             try {
                 if (data.tasks && typeof data.tasks === "object") {
@@ -1198,19 +1210,20 @@
             if (!window.FB_db || !window.FB_get || !window.FB_ref) {
                 return alert("Firebase ist noch nicht verbunden. Bitte Seite kurz neu laden.");
             }
+            localWriteCooldownUntil = 0;
             const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
             window.FB_get(userRef).then((snapshot) => {
                 if (snapshot.exists()) {
                     applyCloudSnapshot(snapshot.val());
                     alert("Erfolgreich aus der Cloud synchronisiert!");
                 } else {
-                    persistLocally();
+                    persistLocally({ forceFullCloudWrite: true });
                     alert("Lokale Daten in die Cloud hochgeladen!");
                 }
             }).catch(err => alert("Sync-Fehler: " + err.message));
         }
 
-        function persistLocally() {
+        function persistLocally(options = {}) {
             try {
                 localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
                 localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
@@ -1228,7 +1241,8 @@
             }
             renderAll();
             
-            if (window.FB_db && !isApplyingRemoteData) {
+            if (window.FB_db && !isApplyingRemoteData && options.forceFullCloudWrite) {
+                markLocalWrite();
                 let tasksObj = {};
                 tasks.forEach(t => { let copy = {...t}; delete copy.id; tasksObj[t.id] = copy; });
                 const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
@@ -1357,7 +1371,7 @@
             if (!text) return alert("Bitte Beschreibung eingeben!");
             if (!calendarEvents[dateStr]) calendarEvents[dateStr] = [];
             calendarEvents[dateStr].push({ text, leiter });
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             document.getElementById('calEventText').value = '';
             renderDayEventsList(dateStr);
             renderCalendarGrid();
@@ -1370,7 +1384,7 @@
             if (!dateStr || !text) return alert("Bitte Datum und Beschreibung eingeben!");
             if (!calendarEvents[dateStr]) calendarEvents[dateStr] = [];
             calendarEvents[dateStr].push({ text, leiter });
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             document.getElementById('homeEventText').value = '';
             document.getElementById('homeEventDate').value = '';
             renderCalendarGrid();
@@ -1381,7 +1395,7 @@
             if (calendarEvents[dateStr]) {
                 calendarEvents[dateStr].splice(index, 1);
                 if (calendarEvents[dateStr].length === 0) delete calendarEvents[dateStr];
-                persistLocally();
+                persistLocally({ forceFullCloudWrite: true });
                 renderDayEventsList(dateStr);
                 renderCalendarGrid();
             }
@@ -1426,7 +1440,7 @@
             };
 
             mailArchive.unshift(mailEntry);
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             renderMailArchive();
         }
 
@@ -1469,7 +1483,7 @@
         function deleteArchivedMail(id) {
             if (confirm("Archivierte Mail wirklich löschen?")) {
                 mailArchive = mailArchive.filter(x => x.id !== id);
-                persistLocally();
+                persistLocally({ forceFullCloudWrite: true });
                 renderMailArchive();
             }
         }
@@ -1656,7 +1670,7 @@
             };
 
             soccherSavedOrders.push(newOrder);
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             alert("Bestellung erfolgreich gespeichert!");
             soccherCart = [];
             renderSoccherCart();
@@ -1738,7 +1752,7 @@
             }
 
             soccherSavedOrders = soccherSavedOrders.map(o => o.id === id ? { ...o, client, orderType, items } : o);
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             closeSoccherEditModal();
             renderSavedSoccherOrders();
             alert("Änderungen gespeichert!");
@@ -1747,7 +1761,7 @@
         function deleteSoccherSavedOrder(id) {
             if (confirm("Gespeicherte Bestellung wirklich löschen?")) {
                 soccherSavedOrders = soccherSavedOrders.filter(o => o.id !== id);
-                persistLocally();
+                persistLocally({ forceFullCloudWrite: true });
                 renderSavedSoccherOrders();
             }
         }
@@ -1910,7 +1924,7 @@
             const end = document.getElementById('vacationEnd').value;
             if (!start || !end) return alert("Bitte Datum eingeben!");
             leiterVacations[name] = { start, startTime: document.getElementById('vacationStartTime').value, end, endTime: document.getElementById('vacationEndTime').value };
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             closeDayEventModal();
             closeVacationModal(); 
             renderAll(); 
@@ -1918,7 +1932,7 @@
         }
         function clearLeiterVacation() {
             delete leiterVacations[document.getElementById('vacationLeiterName').value];
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             closeVacationModal(); 
             renderAll(); 
             alert("Gelöscht!");
@@ -2090,7 +2104,7 @@
             if (!name || !name.trim()) return;
             const cleanName = name.trim();
             leiterList = mergeLeiterLists([...leiterList, cleanName]);
-            persistLocally();
+            persistLocally({ forceFullCloudWrite: true });
             renderAll();
         }
 
