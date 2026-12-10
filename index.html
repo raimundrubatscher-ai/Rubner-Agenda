@@ -1145,6 +1145,27 @@
                 .catch(err => console.log("Task sync error:", err));
         }
 
+        function patchTaskFieldsInCloud(taskId, fields) {
+            if (!window.FB_db || !taskId || !fields || isApplyingRemoteData) return Promise.resolve();
+            const existing = tasks.find(t => t.id === taskId);
+            if (existing) {
+                const copy = { ...existing, ...fields };
+                delete copy.id;
+                pendingLocalTaskUpdates[taskId] = {
+                    task: copy,
+                    expiresAt: Date.now() + 2500
+                };
+            }
+            const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
+            return window.FB_update(taskRef, fields)
+                .then(() => {
+                    if (pendingLocalTaskUpdates[taskId]) {
+                        pendingLocalTaskUpdates[taskId].expiresAt = Date.now() + 800;
+                    }
+                })
+                .catch(err => console.log("Task patch error:", err));
+        }
+
         function deleteSingleTaskFromCloud(taskId) {
             if (!window.FB_db || !taskId || isApplyingRemoteData) return Promise.resolve();
             pendingLocalTaskUpdates[taskId] = {
@@ -2329,8 +2350,8 @@
             const existing = tasks.find(t => t.id === id);
             if (!existing) return;
 
-            const updatedTask = {
-                ...existing,
+            const updatedAt = getFormattedTimestamp();
+            const patchedFields = {
                 auftrag: document.getElementById('editTaskAuftrag').value,
                 auftragsnummer: document.getElementById('editTaskAuftragsnummer').value,
                 text: document.getElementById('editTaskText').value,
@@ -2338,16 +2359,21 @@
                 details: document.getElementById('editTaskDetails').value,
                 antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
                 problem: document.getElementById('editTaskProblem').value,
-                sketch: getSketchData('canvasEdit') || existing.sketch,
-                fileData: editFileData.data ? { ...editFileData } : existing.fileData,
-                updatedAt: getFormattedTimestamp(),
-                createdAt: existing.createdAt || getFormattedTimestamp()
+                sketch: getSketchData('canvasEdit') || existing.sketch || null,
+                fileData: editFileData.data ? { ...editFileData } : (existing.fileData || null),
+                updatedAt: updatedAt,
+                createdAt: existing.createdAt || updatedAt
+            };
+
+            const updatedTask = {
+                ...existing,
+                ...patchedFields
             };
 
             tasks = tasks.map(t => t.id === id ? updatedTask : t);
             closeEditModal();
             persistLocally();
-            saveSingleTaskToCloud(updatedTask);
+            patchTaskFieldsInCloud(id, patchedFields);
             alert("Änderungen erfolgreich gespeichert!");
         }
 
@@ -2362,18 +2388,14 @@
         }
 
         function toggleTask(id) {
-            let changedTask = null;
-            tasks = tasks.map(t => {
-                if (t.id === id) {
-                    changedTask = { ...t, done: !t.done, updatedAt: getFormattedTimestamp() };
-                    return changedTask;
-                }
-                return t;
-            });
+            const existing = tasks.find(t => t.id === id);
+            if (!existing) return;
+
+            const nextDone = !existing.done;
+            const updatedAt = getFormattedTimestamp();
+            tasks = tasks.map(t => t.id === id ? { ...t, done: nextDone, updatedAt } : t);
             persistLocally();
-            if (changedTask) {
-                saveSingleTaskToCloud(changedTask);
-            }
+            patchTaskFieldsInCloud(id, { done: nextDone, updatedAt });
         }
 
         function renderStats() {
