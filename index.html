@@ -27,7 +27,6 @@
             --text-muted: #64748B;
             --border-color: #E2E8F0;
             --green-done: #10B981;
-            --blue-voice: #1D4ED8;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -73,10 +72,8 @@
 
         .btn { background-color: var(--rubner-red); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; display: inline-block; text-decoration: none; box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25); }
         .btn:hover { background-color: #991B1B; }
-        .btn-voice { background-color: var(--blue-voice); color: white; border: none; padding: 12px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25); }
-        .btn-voice.listening { background-color: #DC2626; animation: pulse 1.2s infinite; }
         .btn-photo { background-color: #0F766E; color: white; border: none; padding: 11px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.92rem; text-align: center; margin-bottom: 8px; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+        .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.82rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
 
         .btn-secondary { background-color: #F1F5F9; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.85rem; font-weight: bold; box-shadow: none; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; }
         .btn-send-collega { background-color: #2563EB; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
@@ -85,8 +82,6 @@
         .btn-mail { background-color: #059669; color: white; padding: 12px 18px; font-size: 0.95rem; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
         .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; border: none; cursor: pointer; }
 
-        .voice-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 0.85rem; color: #1E3A8A; }
-        .voice-transcript { margin-top: 8px; background: white; padding: 8px 10px; border-radius: 6px; border: 1px solid #DBEAFE; color: #0F172A; font-style: italic; }
         .photo-box { background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.84rem; color: #115E59; }
         .ocr-raw-box { margin-top: 8px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; font-size: 0.78rem; color: #334155; max-height: 95px; overflow-y: auto; white-space: pre-wrap; display: none; }
 
@@ -195,16 +190,6 @@
     <main>
         <!-- START -->
         <section id="sec-start" class="view-section active">
-            <div class="card voice-box">
-                <div style="font-weight: bold; font-size: 1rem; margin-bottom: 6px;">🎙️ Zentrale Spracheingabe (längeres Sprechen möglich)</div>
-                <div style="margin-bottom: 10px; line-height: 1.4;">
-                    Starte mit <strong>„Neubestellung …“</strong>, <strong>„Reklamation …“</strong>, <strong>„Auftrag …“</strong> oder <strong>„Soccher …“</strong>. Tippe erneut zum Beenden oder mache kurze Pausen – die App sammelt deinen Text weiter.
-                </div>
-                <button type="button" class="btn-voice" id="btnVoiceGlobal" onclick="toggleSmartVoice('global')">🎤 Aufnahme starten / beenden</button>
-                <div id="globalVoiceStatus" style="font-size: 0.8rem; font-weight: bold;"></div>
-                <div id="globalVoiceTranscript" class="voice-transcript" style="display:none;"></div>
-            </div>
-
             <div class="card">
                 <div class="card-title">📅 Kalender-Eintrag / Termin hinzufügen</div>
                 <div class="form-group">
@@ -245,12 +230,6 @@
             <div class="card">
                 <div class="card-title">📅 Neue Aufgabe anlegen</div>
 
-                <div class="voice-box">
-                    <button type="button" class="btn-voice" id="btnVoiceAgenda" onclick="toggleSmartVoice('agenda')">🎤 Aufgabe einsprechen (Start / Stopp)</button>
-                    <div>Beispiel: <em>„Auftrag Huber, Nummer 12345, Tür Haustür Eiche, Leiter Daniel, Problem Schloss klemmt, Details muss bis Freitag fertig sein“</em></div>
-                    <div id="agendaVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
-                </div>
-                
                 <div class="form-group">
                     <label>Auftrag / Kunde (Kommission + Kunde):</label>
                     <input type="text" id="taskAuftrag" placeholder="Kommission + Kunde...">
@@ -311,6 +290,9 @@
                     <button type="button" class="btn-photo" onclick="triggerPhotoPicker('taskFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
                     <input type="file" id="taskFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'new')">
                     <div id="filePreview"></div>
+                    <div id="newDeletePhotoWrap" style="display:none;">
+                        <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('new')">🗑️ Foto löschen</button>
+                    </div>
                     <div id="newOcrStatus" style="font-size: 0.82rem; font-weight: bold; margin-top: 6px;"></div>
                     <div id="newOcrRawText" class="ocr-raw-box"></div>
                 </div>
@@ -345,12 +327,6 @@
             <div class="card">
                 <div class="card-title">📦 Reklamation / Neubestellung erfassen</div>
 
-                <div class="voice-box">
-                    <button type="button" class="btn-voice" id="btnVoiceRekl" onclick="toggleSmartVoice('reklamation')">🎤 Neubestellung / Reklamation einsprechen (Start / Stopp)</button>
-                    <div>Beispiel: <em>„Neubestellung, Kunde Huber, Kommission 12345, Tür Haustür Eiche A12, Leiter Daniel, Grund Bandseite falsch gebohrt“</em></div>
-                    <div id="reklVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
-                </div>
-                
                 <div class="form-group">
                     <label>Art auswählen:</label>
                     <select id="reklType">
@@ -409,6 +385,9 @@
                     <button type="button" class="btn-photo" onclick="triggerPhotoPicker('reklFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
                     <input type="file" id="reklFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'rekl')">
                     <div id="reklFilePreview"></div>
+                    <div id="reklDeletePhotoWrap" style="display:none;">
+                        <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('rekl')">🗑️ Foto löschen</button>
+                    </div>
                     <div id="reklOcrStatus" style="font-size: 0.82rem; font-weight: bold; margin-top: 6px;"></div>
                     <div id="reklOcrRawText" class="ocr-raw-box"></div>
                 </div>
@@ -445,12 +424,6 @@
         <section id="sec-soccher" class="view-section">
             <div class="card">
                 <div class="card-title">🪵 Soccher Bestellung & Archiv</div>
-
-                <div class="voice-box">
-                    <button type="button" class="btn-voice" id="btnVoiceSoccher" onclick="toggleSmartVoice('soccher')">🎤 Soccher-Element einsprechen (Start / Stopp)</button>
-                    <div>Beispiel: <em>„Soccher Platte Rovere 19mm 20 Stück Länge 2000 Breite 600 Kunde Huber“</em></div>
-                    <div id="soccherVoiceStatus" style="font-size: 0.8rem; font-weight: bold; margin-top: 4px;"></div>
-                </div>
 
                 <div class="form-group">
                     <label>Kategorie:</label>
@@ -892,303 +865,45 @@
         let mailFileName = "";
         let currentCalDate = new Date();
 
-        // --- LÄNGERE SPRACHEINGABE MIT START/STOPP ---
-        let activeRecognition = null;
-        let activeVoiceMode = null;
-        let accumulatedTranscript = '';
-
-        function findMatchingLeiter(text) {
-            const lower = text.toLowerCase();
-            const allLeiter = getSortedLeiterList();
-            for (const name of allLeiter) {
-                if (lower.includes(name.toLowerCase())) {
-                    return name;
-                }
-            }
-            return null;
-        }
-
-        function extractByKeywords(text, keywordMap) {
-            const found = {};
-            const positions = [];
-
-            for (const [fieldKey, keywords] of Object.entries(keywordMap)) {
-                for (const kw of keywords) {
-                    const regex = new RegExp(`(?:^|\\s|,|;|:)${kw}(?:\\s|:|$)`, 'i');
-                    const match = regex.exec(text);
-                    if (match) {
-                        const startIdx = match.index + match[0].toLowerCase().indexOf(kw.toLowerCase());
-                        positions.push({
-                            fieldKey,
-                            kwLen: kw.length,
-                            startIdx
-                        });
-                        break;
-                    }
-                }
-            }
-
-            positions.sort((a, b) => a.startIdx - b.startIdx);
-
-            for (let i = 0; i < positions.length; i++) {
-                const curr = positions[i];
-                const next = positions[i + 1];
-                const valStart = curr.startIdx + curr.kwLen;
-                const valEnd = next ? next.startIdx : text.length;
-                let value = text.slice(valStart, valEnd).replace(/^[\s:,-]+|[\s,;]+$/g, '').trim();
-                if (value && !found[curr.fieldKey]) {
-                    found[curr.fieldKey] = value;
-                }
-            }
-            return found;
-        }
-
-        function applyVoiceToAgenda(transcript) {
-            const parsed = extractByKeywords(transcript, {
-                auftrag: ['auftrag', 'kunde', 'cliente'],
-                nummer: ['auftragsnummer', 'kommission', 'commissione', 'nummer', 'nr'],
-                text: ['tür', 'tuer', 'artikel', 'bezeichnung', 'porta'],
-                leiter: ['leiter', 'zuständig', 'zustaendig'],
-                problem: ['problem', 'fehler', 'störung', 'stoerung'],
-                antwort: ['antwort', 'rückmeldung', 'rueckmeldung'],
-                details: ['details', 'grund', 'motivo', 'notiz', 'info']
-            });
-
-            if (parsed.auftrag) document.getElementById('taskAuftrag').value = parsed.auftrag;
-            if (parsed.nummer) document.getElementById('taskAuftragsnummer').value = parsed.nummer;
-            if (parsed.text) document.getElementById('taskText').value = parsed.text;
-            if (parsed.problem) document.getElementById('taskProblem').value = parsed.problem;
-            if (parsed.antwort) document.getElementById('taskAntwortLeiter').value = parsed.antwort;
-            if (parsed.details) document.getElementById('taskDetails').value = parsed.details;
-
-            const matchedLeiter = findMatchingLeiter(parsed.leiter || transcript);
-            if (matchedLeiter) {
-                document.getElementById('optLeiterAgenda').classList.add('open');
-                document.getElementById('taskLeiter').value = matchedLeiter;
-                checkLeiterVacationWarning(matchedLeiter, 'vacationWarningAgenda');
-            }
-
-            if (!parsed.auftrag && !parsed.text && !parsed.details) {
-                document.getElementById('taskDetails').value = transcript;
-            }
-        }
-
-        function applyVoiceToReklamation(transcript) {
-            const lower = transcript.toLowerCase();
-            const reklSelect = document.getElementById('reklType');
-            if (lower.includes('neubestellung') || lower.includes('nuova')) {
-                reklSelect.value = 'neubestellung';
-            } else if (lower.includes('reklamation') || lower.includes('reklamiert')) {
-                reklSelect.value = 'reklamation';
-            }
-
-            const parsed = extractByKeywords(transcript, {
-                auftrag: ['kunde', 'auftrag', 'projekt', 'cliente'],
-                nummer: ['kommission', 'commissione', 'auftragsnummer', 'nummer', 'nr'],
-                titel: ['tür', 'tuer', 'artikel', 'bezeichnung', 'porta'],
-                leiter: ['leiter', 'zuständig', 'zustaendig'],
-                details: ['grund', 'motivo', 'details', 'fehler', 'beschreibung']
-            });
-
-            if (parsed.auftrag) document.getElementById('reklAuftrag').value = parsed.auftrag;
-            if (parsed.nummer) document.getElementById('reklNummer').value = parsed.nummer;
-            if (parsed.titel) document.getElementById('reklTitel').value = parsed.titel;
-            if (parsed.details) document.getElementById('reklDetails').value = parsed.details;
-
-            const matchedLeiter = findMatchingLeiter(parsed.leiter || transcript);
-            if (matchedLeiter) {
-                document.getElementById('optLeiterRekl').classList.add('open');
-                document.getElementById('reklLeiter').value = matchedLeiter;
-                checkLeiterVacationWarning(matchedLeiter, 'vacationWarningRekl');
-            }
-
-            if (!parsed.auftrag && !parsed.titel && !parsed.details) {
-                document.getElementById('reklDetails').value = transcript;
-            }
-        }
-
-        function applyVoiceToSoccher(transcript) {
-            const lower = transcript.toLowerCase();
-            const catSel = document.getElementById('soccherCategory');
-            if (lower.includes('mostra') || lower.includes('mostre') || lower.includes('verkleidung')) {
-                catSel.value = 'mostre';
-            } else {
-                catSel.value = 'platten';
-            }
-            toggleSoccherCategoryFields();
-
-            const woodSel = document.getElementById('soccherWood');
-            for (const opt of woodSel.options) {
-                if (lower.includes(opt.value.toLowerCase())) {
-                    woodSel.value = opt.value;
-                    break;
-                }
-            }
-
-            const thickSel = document.getElementById('soccherThickness');
-            const thickMatch = lower.match(/(\d+)\s*(?:mm|millimeter)/);
-            if (thickMatch) {
-                const candidate = thickMatch[1] + 'mm';
-                const foundOpt = Array.from(thickSel.options).find(o => o.value === candidate);
-                if (foundOpt) thickSel.value = foundOpt.value;
-            }
-
-            const qtyMatch = lower.match(/(\d+)\s*(?:stück|stueck|pz|pezzi)/);
-            if (qtyMatch) document.getElementById('soccherStueckVal').value = qtyMatch[1];
-
-            const lenMatch = lower.match(/(?:länge|laenge|lunghezza)\s*(\d+)/);
-            if (lenMatch) document.getElementById('soccherLengthVal').value = lenMatch[1] + ' mm';
-
-            const widMatch = lower.match(/(?:breite|larghezza)\s*(\d+)/);
-            if (widMatch) document.getElementById('soccherWidthVal').value = widMatch[1] + ' mm';
-
-            const parsed = extractByKeywords(transcript, {
-                client: ['kunde', 'kommission', 'cliente'],
-                details: ['details', 'notiz', 'zusatz']
-            });
-            if (parsed.client) {
-                document.getElementById('soccherHasClient').checked = true;
-                document.getElementById('clientInputGroup').style.display = 'block';
-                document.getElementById('soccherClient').value = parsed.client;
-            }
-            if (parsed.details) document.getElementById('soccherDetails').value = parsed.details;
-        }
-
-        function applyVoiceTranscriptByMode(mode, transcript) {
-            if (!transcript.trim()) return;
-            if (mode === 'global') {
-                const box = document.getElementById('globalVoiceTranscript');
-                if (box) {
-                    box.style.display = 'block';
-                    box.innerText = `„${transcript.trim()}“`;
-                }
-                const lower = transcript.toLowerCase();
-                if (lower.includes('neubestellung') || lower.includes('reklamation')) {
-                    switchTab('reklamation');
-                    applyVoiceToReklamation(transcript);
-                } else if (lower.includes('soccher') || lower.includes('platte') || lower.includes('mostra')) {
-                    switchTab('soccher');
-                    applyVoiceToSoccher(transcript);
-                } else {
-                    switchTab('agenda');
-                    applyVoiceToAgenda(transcript);
-                }
-            } else if (mode === 'agenda') {
-                applyVoiceToAgenda(transcript);
-            } else if (mode === 'reklamation') {
-                applyVoiceToReklamation(transcript);
-            } else if (mode === 'soccher') {
-                applyVoiceToSoccher(transcript);
-            }
-        }
-
-        function toggleSmartVoice(targetMode) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                alert("Dein Browser unterstützt die direkte Spracheingabe hier nicht. Nutze am besten das Mikrofon auf deiner Tastatur oder öffne die Seite über https:// in Chrome.");
-                return;
-            }
-
-            const btnMap = {
-                global: 'btnVoiceGlobal',
-                agenda: 'btnVoiceAgenda',
-                reklamation: 'btnVoiceRekl',
-                soccher: 'btnVoiceSoccher'
-            };
-            const statusMap = {
-                global: 'globalVoiceStatus',
-                agenda: 'agendaVoiceStatus',
-                reklamation: 'reklVoiceStatus',
-                soccher: 'soccherVoiceStatus'
-            };
-
-            const btn = document.getElementById(btnMap[targetMode]);
-            const statusEl = document.getElementById(statusMap[targetMode]);
-
-            if (activeRecognition) {
-                const modeToFinish = activeVoiceMode || targetMode;
-                activeVoiceMode = null;
-                const rec = activeRecognition;
-                activeRecognition = null;
-                rec.stop();
-                if (btn) btn.classList.remove('listening');
-                if (statusEl) statusEl.innerText = "✅ Aufnahme beendet & eingefüllt.";
-                applyVoiceTranscriptByMode(modeToFinish, accumulatedTranscript);
-                return;
-            }
-
-            accumulatedTranscript = '';
-            activeVoiceMode = targetMode;
-            const recognition = new SpeechRecognition();
-            activeRecognition = recognition;
-            recognition.lang = 'de-DE';
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
-
-            if (btn) btn.classList.add('listening');
-            if (statusEl) statusEl.innerText = "🎤 Höre zu ... sprich weiter oder tippe erneut zum Stoppen.";
-
-            recognition.onresult = (event) => {
-                let finalChunk = '';
-                let interimChunk = '';
-                for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const part = event.results[i][0].transcript;
-                    if (event.results[i].isFinal) {
-                        finalChunk += part + ' ';
-                    } else {
-                        interimChunk += part;
-                    }
-                }
-                if (finalChunk) {
-                    accumulatedTranscript += finalChunk;
-                }
-                const liveText = (accumulatedTranscript + ' ' + interimChunk).trim();
-                if (liveText && targetMode === 'global') {
-                    const box = document.getElementById('globalVoiceTranscript');
-                    if (box) {
-                        box.style.display = 'block';
-                        box.innerText = `„${liveText}“`;
-                    }
-                }
-                if (liveText) {
-                    applyVoiceTranscriptByMode(targetMode, liveText);
-                }
-            };
-
-            recognition.onerror = (err) => {
-                if (err.error === 'no-speech' && activeRecognition) {
-                    return;
-                }
-                if (statusEl) statusEl.innerText = "⚠️ Spracheingabe Hinweis (" + err.error + "). Bei Bedarf erneut tippen.";
-                activeRecognition = null;
-                activeVoiceMode = null;
-                if (btn) btn.classList.remove('listening');
-            };
-
-            recognition.onend = () => {
-                if (activeRecognition === recognition && activeVoiceMode) {
-                    try {
-                        recognition.start();
-                        return;
-                    } catch (e) {
-                        // Fall through to finish
-                    }
-                }
-                activeRecognition = null;
-                activeVoiceMode = null;
-                if (btn) btn.classList.remove('listening');
-            };
-
-            recognition.start();
-        }
-
-        // --- FOTO AUFNEHMEN & NUR KOMMISSION + KUNDE SOWIE AUFTRAGSNUMMER AUSFÜLLEN ---
+        // --- FOTO AUFNEHMEN, LÖSCHEN & NUR KOMMISSION + KUNDE SOWIE AUFTRAGSNUMMER AUSFÜLLEN ---
         function triggerPhotoPicker(inputId) {
             const input = document.getElementById(inputId);
             if (input) {
                 input.value = '';
                 input.click();
+            }
+        }
+
+        function setDeletePhotoButtonVisible(mode, visible) {
+            const wrapId = mode === 'new' ? 'newDeletePhotoWrap' : (mode === 'rekl' ? 'reklDeletePhotoWrap' : null);
+            if (!wrapId) return;
+            const wrap = document.getElementById(wrapId);
+            if (wrap) wrap.style.display = visible ? 'block' : 'none';
+        }
+
+        function deleteUploadedPhoto(mode) {
+            if (mode === 'new') {
+                newFileData = { type: '', data: '', name: '' };
+                const input = document.getElementById('taskFile');
+                if (input) input.value = '';
+                document.getElementById('filePreview').innerHTML = '';
+                document.getElementById('newOcrStatus').innerHTML = '';
+                document.getElementById('newOcrRawText').innerText = '';
+                document.getElementById('newOcrRawText').style.display = 'none';
+                document.getElementById('taskAuftrag').value = '';
+                document.getElementById('taskAuftragsnummer').value = '';
+                setDeletePhotoButtonVisible('new', false);
+            } else if (mode === 'rekl') {
+                reklFileData = { type: '', data: '', name: '' };
+                const input = document.getElementById('reklFile');
+                if (input) input.value = '';
+                document.getElementById('reklFilePreview').innerHTML = '';
+                document.getElementById('reklOcrStatus').innerHTML = '';
+                document.getElementById('reklOcrRawText').innerText = '';
+                document.getElementById('reklOcrRawText').style.display = 'none';
+                document.getElementById('reklAuftrag').value = '';
+                document.getElementById('reklNummer').value = '';
+                setDeletePhotoButtonVisible('rekl', false);
             }
         }
 
@@ -2342,10 +2057,12 @@
 
             if (mode === 'new') { 
                 newFileData = target; 
-                document.getElementById('filePreview').innerHTML = previewHtml; 
+                document.getElementById('filePreview').innerHTML = previewHtml;
+                setDeletePhotoButtonVisible('new', true);
             } else if (mode === 'rekl') { 
                 reklFileData = target; 
-                document.getElementById('reklFilePreview').innerHTML = previewHtml; 
+                document.getElementById('reklFilePreview').innerHTML = previewHtml;
+                setDeletePhotoButtonVisible('rekl', true);
             } else { 
                 editFileData = target; 
                 document.getElementById('editFilePreview').innerHTML = previewHtml; 
@@ -2410,6 +2127,7 @@
             document.getElementById('taskAntwortLeiter').value = ''; document.getElementById('taskProblem').value = '';
             document.getElementById('filePreview').innerHTML = ''; document.getElementById('newOcrStatus').innerHTML = '';
             document.getElementById('newOcrRawText').style.display = 'none';
+            setDeletePhotoButtonVisible('new', false);
             clearSketch('canvasAgenda'); newFileData = { type: '', data: '', name: '' };
             alert("Erfolgreich gespeichert!");
         }
@@ -2438,6 +2156,7 @@
             document.getElementById('reklTitel').value = ''; document.getElementById('reklDetails').value = '';
             document.getElementById('reklFilePreview').innerHTML = ''; document.getElementById('reklOcrStatus').innerHTML = '';
             document.getElementById('reklOcrRawText').style.display = 'none';
+            setDeletePhotoButtonVisible('rekl', false);
             clearSketch('canvasRekl'); reklFileData = { type: '', data: '', name: '' };
             if (alertUser) alert("Erfolgreich gespeichert!");
             return t;
@@ -2640,4 +2359,4 @@
         };
     </script>
 </body>
-    </html>
+</html>
