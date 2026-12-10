@@ -27,6 +27,8 @@
             --text-muted: #64748B;
             --border-color: #E2E8F0;
             --green-done: #10B981;
+            --paper-bg: #FFFDF7;
+            --paper-border: #E6DEC8;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -47,7 +49,7 @@
         .profile-bar button { background: var(--rubner-red); color: white; border: none; padding: 4px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 
         .mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; background-color: #1E293B; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); border-top: 2px solid var(--rubner-red); overflow-x: auto; }
-        .mobile-nav-btn { background: none; border: none; color: #94A3B8; display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; gap: 3px; cursor: pointer; flex: 1; font-weight: bold; min-width: 50px; }
+        .mobile-nav-btn { background: none; border: none; color: #94A3B8; display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; gap: 3px; cursor: pointer; flex: 1; font-weight: bold; min-width: 46px; }
         .mobile-nav-btn.active { color: #FFFFFF; }
 
         main { max-width: 1100px; margin: 15px auto; padding: 0 15px; }
@@ -56,6 +58,94 @@
 
         .card { background-color: var(--card-bg); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid var(--border-color); }
         .card-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--rubner-red); }
+
+        /* ALLGEMEIN-BUCH LAYOUT */
+        .book-shell {
+            background: linear-gradient(90deg, #D6C7A8 0%, #EFE6D2 14px, var(--paper-bg) 28px, var(--paper-bg) 100%);
+            border: 1px solid var(--paper-border);
+            border-left: 6px solid #7C2D12;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        .book-nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid var(--paper-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+        }
+        .book-date-banner {
+            border-bottom: 2px solid var(--paper-border);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .book-date-main {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #451A03;
+        }
+        .book-kw-pill {
+            background: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #F59E0B;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: bold;
+        }
+        .book-pages-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+        @media (min-width: 820px) {
+            .book-pages-grid {
+                grid-template-columns: 1fr 1.15fr;
+            }
+        }
+        .book-page {
+            background: var(--paper-bg);
+            border: 1px solid var(--paper-border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .book-entry-row {
+            background: #FFFFFF;
+            border: 1px solid #EDE5D3;
+            border-left: 4px solid #B45309;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .book-entry-row.done-entry {
+            opacity: 0.72;
+            border-left-color: var(--green-done);
+        }
+        .book-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #FEF3C7;
+            color: #92400E;
+            margin-right: 6px;
+        }
 
         .form-group { margin-bottom: 14px; }
         label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 6px; color: var(--rubner-gray); }
@@ -224,6 +314,68 @@
                     <input type="text" id="startSearchInput" placeholder="Suche in offenen Aufgaben (Auftrag, Nr., Text)..." oninput="renderStartOpenTasks()">
                 </div>
                 <div id="startOpenTasksList"></div>
+            </div>
+        </section>
+
+        <!-- ALLGEMEIN-BUCH (TÄGLICHES BUCH-LAYOUT OHNE AUFTRAGSBEZUG) -->
+        <section id="sec-buch" class="view-section">
+            <div class="book-shell">
+                <div class="book-nav-bar">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" class="btn-secondary" onclick="shiftBookDay(-1)">◀ Vortag</button>
+                        <button type="button" class="btn-secondary" onclick="jumpBookToToday()">Heute</button>
+                        <button type="button" class="btn-secondary" onclick="shiftBookDay(1)">Nächster Tag ▶</button>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="date" id="bookDatePicker" onchange="setBookDate(this.value)" style="width:auto; padding:6px 10px; font-size:0.85rem; background:#FFF;">
+                    </div>
+                </div>
+
+                <div class="book-date-banner">
+                    <div class="book-date-main" id="bookCurrentDateHeading">-</div>
+                    <div class="book-kw-pill" id="bookCurrentKwBadge">KW -</div>
+                </div>
+
+                <div class="book-pages-grid">
+                    <!-- LINKE SEITE: NEUER ALLGEMEINER EINTRAG -->
+                    <div class="book-page">
+                        <div class="card-title" style="color:#7C2D12; margin-bottom:10px;">✍️ Neuer allgemeiner Eintrag</div>
+                        <p style="font-size:0.8rem; color:#78716C; margin-bottom:12px;">Für allgemeine Notizen, Infos, Werkstatt/Betrieb oder Erinnerungen ohne Auftrag.</p>
+
+                        <div class="form-group">
+                            <label>Rubrik:</label>
+                            <select id="bookEntryCategory">
+                                <option value="Allgemein">📌 Allgemein</option>
+                                <option value="Info">ℹ️ Info</option>
+                                <option value="Betrieb / Werkstatt">🏭 Betrieb / Werkstatt</option>
+                                <option value="Erinnerung">⏰ Erinnerung</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Uhrzeit (optional):</label>
+                            <input type="time" id="bookEntryTime">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Notiz / Eintrag für diesen Tag:</label>
+                            <textarea id="bookEntryText" rows="4" placeholder="Allgemeine Notiz, Info oder Erinnerung eintragen..."></textarea>
+                        </div>
+
+                        <button type="button" class="btn" style="background-color:#7C2D12;" onclick="addBookEntry()">📖 In Tagesseite eintragen</button>
+                    </div>
+
+                    <!-- RECHTE SEITE: TAGESSEITE & TAGE MIT EINTRÄGEN -->
+                    <div class="book-page">
+                        <div class="card-title" style="color:#7C2D12; margin-bottom:10px;">📄 Einträge am ausgewählten Tag</div>
+                        <div id="bookDayEntriesList"></div>
+
+                        <hr style="border:none; border-top:1px dashed var(--paper-border); margin:16px 0;">
+
+                        <div style="font-weight:bold; font-size:0.88rem; color:#451A03; margin-bottom:8px;">🗂️ Tage mit allgemeinen Einträgen:</div>
+                        <div id="bookRecordedDatesList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -658,7 +810,7 @@
             <div class="cal-header">
                 <div>
                     <button class="btn-secondary" onclick="changeCalendarMonth(-1)">◀</button>
-                    <strong id="calMonthTitle" style="margin: 0 10px; font-size: 1.05rem;">Oktober 2026</strong>
+                    <strong id="calMonthTitle" style="margin: 0 10px; font-size: 1.05rem;">Dezember 2026</strong>
                     <button class="btn-secondary" onclick="changeCalendarMonth(1)">▶</button>
                 </div>
                 <button class="btn-secondary" onclick="closeCalendarModal()">X Schließen</button>
@@ -774,6 +926,7 @@
     <!-- MOBILE NAVIGATION -->
     <div class="mobile-nav">
         <button class="mobile-nav-btn active" id="btn-start" onclick="switchTab('start')"><span>🏠</span>Start</button>
+        <button class="mobile-nav-btn" id="btn-buch" onclick="switchTab('buch')"><span>📖</span>Buch</button>
         <button class="mobile-nav-btn" id="btn-agenda" onclick="switchTab('agenda')"><span>📅</span>Agenda</button>
         <button class="mobile-nav-btn" id="btn-reklamation" onclick="switchTab('reklamation')"><span>📦</span>Reklamation</button>
         <button class="mobile-nav-btn" id="btn-soccher" onclick="switchTab('soccher')"><span>🪵</span>Soccher</button>
@@ -808,6 +961,24 @@
         let isApplyingRemoteData = false;
         let realtimeUnsubscribe = null;
         let pendingLocalTaskUpdates = {};
+
+        function getTodayIsoDate() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function parseIsoDateLocal(isoStr) {
+            const parts = (isoStr || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function formatLongDateDe(isoStr) {
+            const d = parseIsoDateLocal(isoStr);
+            const weekdays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+            const months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+            return `${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
 
         function mergeLeiterLists(remoteList) {
             const combined = new Set([...DEFAULT_LEITER]);
@@ -846,6 +1017,8 @@
         let leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
         let calendarEvents = JSON.parse(localStorage.getItem('rubner_calendar_events')) || {};
         let tasks = [];
+        let generalJournal = JSON.parse(localStorage.getItem('rubner_general_journal_' + currentUserCode)) || {};
+        let activeBookDate = getTodayIsoDate();
         let soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
         let mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
         let customTemplates = JSON.parse(localStorage.getItem('rubner_custom_templates')) || {};
@@ -867,6 +1040,153 @@
         let currentSelectedLeiter = null;
         let mailFileName = "";
         let currentCalDate = new Date();
+
+        // --- ALLGEMEIN-BUCH (OHNE AUFTRAGSBEZUG) ---
+        function normalizeJournalMap(rawJournal) {
+            if (!rawJournal || typeof rawJournal !== "object") return {};
+            const result = {};
+            Object.keys(rawJournal).forEach(dateKey => {
+                const dayVal = rawJournal[dateKey];
+                if (Array.isArray(dayVal)) {
+                    result[dateKey] = dayVal.filter(Boolean);
+                } else if (dayVal && typeof dayVal === "object") {
+                    result[dateKey] = Object.keys(dayVal).map(id => ({ id, ...dayVal[id] }));
+                }
+            });
+            return result;
+        }
+
+        function setBookDate(isoStr) {
+            if (!isoStr) return;
+            activeBookDate = isoStr;
+            renderGeneralBook();
+        }
+
+        function shiftBookDay(deltaDays) {
+            const d = parseIsoDateLocal(activeBookDate);
+            d.setDate(d.getDate() + deltaDays);
+            activeBookDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            renderGeneralBook();
+        }
+
+        function jumpBookToToday() {
+            activeBookDate = getTodayIsoDate();
+            renderGeneralBook();
+        }
+
+        function addBookEntry() {
+            const textEl = document.getElementById('bookEntryText');
+            const catEl = document.getElementById('bookEntryCategory');
+            const timeEl = document.getElementById('bookEntryTime');
+            const text = (textEl?.value || '').trim();
+            if (!text) return alert("Bitte eine allgemeine Notiz eingeben!");
+
+            const entry = {
+                id: 'book_' + Date.now(),
+                category: catEl?.value || 'Allgemein',
+                time: timeEl?.value || '',
+                text: text,
+                done: false,
+                createdAt: getFormattedTimestamp()
+            };
+
+            if (!Array.isArray(generalJournal[activeBookDate])) {
+                generalJournal[activeBookDate] = [];
+            }
+            generalJournal[activeBookDate].push(entry);
+
+            textEl.value = '';
+            if (timeEl) timeEl.value = '';
+
+            persistLocally({ forceFullCloudWrite: true });
+            renderGeneralBook();
+        }
+
+        function toggleBookEntryDone(dateKey, entryId) {
+            const list = generalJournal[dateKey];
+            if (!Array.isArray(list)) return;
+            generalJournal[dateKey] = list.map(item => item.id === entryId ? { ...item, done: !item.done } : item);
+            persistLocally({ forceFullCloudWrite: true });
+            renderGeneralBook();
+        }
+
+        function editBookEntry(dateKey, entryId) {
+            const list = generalJournal[dateKey];
+            if (!Array.isArray(list)) return;
+            const current = list.find(item => item.id === entryId);
+            if (!current) return;
+            const nextText = prompt("Eintrag bearbeiten:", current.text);
+            if (nextText === null) return;
+            const trimmed = nextText.trim();
+            if (!trimmed) return alert("Text darf nicht leer sein.");
+            generalJournal[dateKey] = list.map(item => item.id === entryId ? { ...item, text: trimmed, updatedAt: getFormattedTimestamp() } : item);
+            persistLocally({ forceFullCloudWrite: true });
+            renderGeneralBook();
+        }
+
+        function deleteBookEntry(dateKey, entryId) {
+            const list = generalJournal[dateKey];
+            if (!Array.isArray(list)) return;
+            if (!confirm("Diesen Bucheintrag wirklich löschen?")) return;
+            generalJournal[dateKey] = list.filter(item => item.id !== entryId);
+            if (generalJournal[dateKey].length === 0) {
+                delete generalJournal[dateKey];
+            }
+            persistLocally({ forceFullCloudWrite: true });
+            renderGeneralBook();
+        }
+
+        function renderGeneralBook() {
+            const picker = document.getElementById('bookDatePicker');
+            const heading = document.getElementById('bookCurrentDateHeading');
+            const kwBadge = document.getElementById('bookCurrentKwBadge');
+            const listEl = document.getElementById('bookDayEntriesList');
+            const datesEl = document.getElementById('bookRecordedDatesList');
+            if (!heading || !listEl || !datesEl) return;
+
+            if (picker) picker.value = activeBookDate;
+            heading.innerText = formatLongDateDe(activeBookDate);
+            kwBadge.innerText = `KW ${getWeekNumber(parseIsoDateLocal(activeBookDate))}`;
+
+            const dayEntries = Array.isArray(generalJournal[activeBookDate]) ? [...generalJournal[activeBookDate]] : [];
+            dayEntries.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+            if (dayEntries.length === 0) {
+                listEl.innerHTML = `<div style="color:#78716C; font-size:0.88rem; padding:12px; background:rgba(255,255,255,0.65); border-radius:8px; border:1px dashed var(--paper-border);">Für diesen Tag sind noch keine allgemeinen Einträge vorhanden.</div>`;
+            } else {
+                listEl.innerHTML = dayEntries.map(item => `
+                    <div class="book-entry-row ${item.done ? 'done-entry' : ''}">
+                        <div style="flex:1;">
+                            <div style="margin-bottom:4px;">
+                                <span class="book-tag">${item.category || 'Allgemein'}</span>
+                                ${item.time ? `<strong style="font-size:0.82rem; color:#451A03;">🕒 ${item.time}</strong>` : ''}
+                            </div>
+                            <div style="font-size:0.92rem; line-height:1.45; white-space:pre-wrap; text-decoration:${item.done ? 'line-through' : 'none'};">${item.text}</div>
+                            <div style="font-size:0.72rem; color:#78716C; margin-top:4px;">Erstellt: ${item.createdAt || '-'}${item.updatedAt ? ' · Geändert: ' + item.updatedAt : ''}</div>
+                        </div>
+                        <div style="display:flex; gap:5px; flex-shrink:0;">
+                            <button type="button" class="btn-secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleBookEntryDone('${activeBookDate}', '${item.id}')" title="Erledigt umschalten">${item.done ? '✓' : '○'}</button>
+                            <button type="button" class="btn-secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="editBookEntry('${activeBookDate}', '${item.id}')" title="Bearbeiten">✏️</button>
+                            <button type="button" class="btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteBookEntry('${activeBookDate}', '${item.id}')" title="Löschen">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const recordedDates = Object.keys(generalJournal)
+                .filter(d => Array.isArray(generalJournal[d]) && generalJournal[d].length > 0)
+                .sort((a, b) => b.localeCompare(a));
+
+            if (recordedDates.length === 0) {
+                datesEl.innerHTML = `<span style="font-size:0.8rem; color:#78716C;">Noch keine Tage gespeichert.</span>`;
+            } else {
+                datesEl.innerHTML = recordedDates.map(d => {
+                    const count = generalJournal[d].length;
+                    const isActive = d === activeBookDate;
+                    return `<button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.76rem; ${isActive ? 'background:#7C2D12; color:#FFF; border-color:#7C2D12;' : 'background:#FFF;'}" onclick="setBookDate('${d}')">${formatDateDe(d)} (${count})</button>`;
+                }).join('');
+            }
+        }
 
         // --- FOTO AUFNEHMEN, LÖSCHEN & NUR KOMMISSION + KUNDE SOWIE AUFTRAGSNUMMER AUSFÜLLEN ---
         function triggerPhotoPicker(inputId) {
@@ -1110,6 +1430,7 @@
             } else {
                 tasks = [];
             }
+            generalJournal = normalizeJournalMap(JSON.parse(localStorage.getItem('rubner_general_journal_' + currentUserCode)));
             soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
             mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
             leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
@@ -1214,6 +1535,11 @@
 
                 localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
 
+                if (data.journal && typeof data.journal === "object") {
+                    generalJournal = normalizeJournalMap(data.journal);
+                    localStorage.setItem('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
+                }
+
                 leiterList = mergeLeiterLists(data.leiterList);
                 localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
 
@@ -1280,6 +1606,7 @@
         function persistLocally(options = {}) {
             try {
                 localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+                localStorage.setItem('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
                 localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
                 localStorage.setItem('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
                 localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
@@ -1301,6 +1628,7 @@
                 const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
                 window.FB_set(userRef, {
                     tasks: tasksObj,
+                    journal: generalJournal,
                     leiterList: leiterList,
                     soccherOrders: soccherSavedOrders,
                     mailArchive: mailArchive,
@@ -1363,7 +1691,7 @@
                     let cDay = currentDateObj.getDate();
                     let dateStr = `${cYear}-${String(cMonth + 1).padStart(2, '0')}-${String(cDay).padStart(2, '0')}`;
                     let isCurrentMonth = (cMonth === month);
-                    let isToday = (dateStr === new Date().toISOString().split('T')[0]);
+                    let isToday = (dateStr === getTodayIsoDate());
                     let events = getEventsForDate(dateStr);
                     let hasEv = events.length > 0;
                     let cellClass = `cal-cell ${isCurrentMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${hasEv ? 'has-event' : ''}`;
@@ -1403,7 +1731,7 @@
                 return; 
             }
 
-            listContainer.innerHTML = allItems.map((e, index) => {
+            listContainer.innerHTML = allItems.map((e) => {
                 let isCustomEvent = !e.isVacation;
                 let actualIndex = events.findIndex(ev => ev.text === e.text && ev.leiter === e.leiter);
                 return `
@@ -1995,7 +2323,7 @@
             const el = document.getElementById(elId);
             if (!el) return;
             const vac = leiterVacations[name];
-            const today = new Date().toISOString().split('T')[0];
+            const today = getTodayIsoDate();
             
             if (vac && vac.start && vac.end && today >= vac.start && today <= vac.end) {
                 let timeInfo = (vac.startTime || vac.endTime) ? ` (${vac.startTime || '00:00'} - ${vac.endTime || '23:59'})` : '';
@@ -2243,7 +2571,7 @@
 
         function renderLeiter() {
             const grid = document.getElementById('leiterGrid'); if (!grid) return;
-            const today = new Date().toISOString().split('T')[0];
+            const today = getTodayIsoDate();
             const sortedLeiter = getSortedLeiterList();
             grid.innerHTML = sortedLeiter.map(name => {
                 const openCount = tasks.filter(t => t.leiter === name && !t.done).length;
@@ -2297,7 +2625,7 @@
             let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
             let sketchHTML = t.sketch ? `<div style="margin-top:8px;"><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
             
-            let dateStr = t.createdAt || '29.10.2026 07:00';
+            let dateStr = t.createdAt || '10.12.2026 07:00';
             let dateInfo = `<div class="task-meta-dates">📅 Erstellt am: ${dateStr}${t.updatedAt ? ' | ✏️ Bearbeitet am: ' + t.updatedAt : ''}</div>`;
 
             return `
@@ -2400,7 +2728,8 @@
 
         function renderStats() {
             const open = tasks.filter(t => !t.done).length;
-            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | 🟢 Erledigt: ${tasks.length - open}`;
+            const journalCount = Object.values(generalJournal).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | 🟢 Erledigt: ${tasks.length - open} | 📖 Bucheinträge: ${journalCount}`;
         }
 
         function renderAll() {
@@ -2409,6 +2738,7 @@
             renderSoccherCart();
             renderSavedSoccherOrders();
             renderMailArchive();
+            renderGeneralBook();
             renderLeiter(); renderStartOpenTasks(); renderTasks(); renderReklamationen(); renderStats();
             if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
         }
@@ -2417,6 +2747,7 @@
             const now = new Date();
             document.getElementById('currentDateDisplay').innerText = now.toLocaleDateString('de-DE');
             document.getElementById('headerKwDisplay').innerText = `KW ${getWeekNumber(now)}`;
+            activeBookDate = getTodayIsoDate();
             populateMailTemplateDropdown();
             loadLocalData();
             setupRealtimeSync();
