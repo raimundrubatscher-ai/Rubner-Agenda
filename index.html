@@ -362,6 +362,54 @@
             border: 1.5px solid var(--green-done);
         }
 
+        /* TREFFER-HINWEIS FÜR AUFTRAGSNR. & KUNDE */
+        .duplicate-match-box {
+            display: none;
+            margin-top: 7px;
+            background: #FFFBEB;
+            border: 1px solid #F59E0B;
+            border-left: 4px solid var(--rubner-orange);
+            border-radius: 10px;
+            padding: 9px 11px;
+            font-size: 0.8rem;
+            color: #78350F;
+        }
+
+        .duplicate-match-header {
+            font-weight: 800;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .duplicate-match-item {
+            background: #FFFFFF;
+            border: 1px solid #FDE68A;
+            border-radius: 8px;
+            padding: 7px 9px;
+            margin-top: 5px;
+            cursor: pointer;
+            transition: border-color 0.15s, transform 0.1s;
+        }
+
+        .duplicate-match-item:hover {
+            border-color: var(--rubner-red);
+        }
+
+        .duplicate-match-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 0.82rem;
+        }
+
+        .duplicate-match-sub {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
         /* MODERNE AUFGABEN-KARTE */
         .task-card {
             background: rgba(255, 255, 255, 0.90);
@@ -374,6 +422,17 @@
             transition: transform 0.12s, box-shadow 0.12s;
         }
 
+        .task-card.is-urgent {
+            border-color: #FCA5A5;
+            border-left: 5px solid #DC2626;
+            background: rgba(254, 242, 242, 0.95);
+        }
+
+        .task-card.is-high {
+            border-color: #FCD34D;
+            border-left: 5px solid #EA580C;
+        }
+
         .task-card.is-waiting {
             border-color: #FCD34D;
             border-left: 4px solid var(--rubner-orange);
@@ -384,6 +443,7 @@
             border-color: #E2E8F0;
             border-left: 4px solid var(--green-done);
             opacity: 0.78;
+            background: rgba(255, 255, 255, 0.90);
         }
 
         .task-card-top {
@@ -421,6 +481,27 @@
             background: #ECFDF5;
             color: #065F46;
             border: 1px solid #A7F3D0;
+        }
+
+        .priority-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        .priority-chip.dringend {
+            background: #DC2626;
+            color: #FFFFFF;
+        }
+
+        .priority-chip.hoch {
+            background: #FFEDD5;
+            color: #C2410C;
+            border: 1px solid #FDBA74;
         }
 
         .task-card-title {
@@ -917,21 +998,33 @@
                 <div id="newAgendaFormWrap" class="optional-field" style="border-top:1px solid #E2E8F0; padding-top:14px; margin-bottom:14px;">
                     <div class="form-group">
                         <label>Auftrag / Kunde (Kommission + Kunde):</label>
-                        <input type="text" id="taskAuftrag" placeholder="Kommission + Kunde...">
+                        <input type="text" id="taskAuftrag" placeholder="Kommission + Kunde..." oninput="updateDuplicateSuggestions('agenda')">
+                        <div id="agendaCustomerMatches" class="duplicate-match-box"></div>
                     </div>
                     <div class="form-group">
                         <label>Auftragsnummer (Auftrag):</label>
-                        <input type="text" id="taskAuftragsnummer" placeholder="z. B. 264380">
+                        <input type="text" id="taskAuftragsnummer" placeholder="z. B. 264380" oninput="updateDuplicateSuggestions('agenda')">
+                        <div id="agendaOrderMatches" class="duplicate-match-box"></div>
                     </div>
                     <div class="form-group">
                         <label>Tür / Artikel / Beschreibung:</label>
                         <input type="text" id="taskText" placeholder="Tür / Artikel / Bezeichnung...">
                     </div>
-                    <div class="form-group" id="optLeiterAgenda">
-                        <label>Zuständiger Leiter:</label>
-                        <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
-                        <div id="vacationWarningAgenda" style="margin-top:5px; font-size:0.82rem;"></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:13px;">
+                        <div id="optLeiterAgenda">
+                            <label>Zuständiger Leiter:</label>
+                            <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
+                        </div>
+                        <div>
+                            <label>Priorität:</label>
+                            <select id="taskPriority">
+                                <option value="normal">⚪ Normal</option>
+                                <option value="hoch">⚡ Hoch</option>
+                                <option value="dringend">🔥 Dringend</option>
+                            </select>
+                        </div>
                     </div>
+                    <div id="vacationWarningAgenda" style="margin-top:-8px; margin-bottom:10px; font-size:0.82rem;"></div>
                     <div class="form-group">
                         <label>Details:</label>
                         <textarea id="taskDetails" rows="2" placeholder="Zusätzliche Details..."></textarea>
@@ -996,6 +1089,7 @@
                 <div class="sort-box">
                     <label>Sortieren nach:</label>
                     <select id="agendaSortSelect" onchange="renderTasks()">
+                        <option value="priority">🔥 Priorität (Dringend zuerst)</option>
                         <option value="date">📅 Datum (Neueste zuerst)</option>
                         <option value="nummer">🔢 Kommission / Nummer</option>
                         <option value="alpha">🔤 Alphabetisch (Auftrag)</option>
@@ -1023,21 +1117,33 @@
                     </div>
                     <div class="form-group">
                         <label>Kunde / Projekt (Kommission + Kunde):</label>
-                        <input type="text" id="reklAuftrag" placeholder="Kommission + Kunde...">
+                        <input type="text" id="reklAuftrag" placeholder="Kommission + Kunde..." oninput="updateDuplicateSuggestions('rekl')">
+                        <div id="reklCustomerMatches" class="duplicate-match-box"></div>
                     </div>
                     <div class="form-group">
                         <label>Kommission / Auftragsnr. (Auftrag):</label>
-                        <input type="text" id="reklNummer" placeholder="z. B. 264380">
+                        <input type="text" id="reklNummer" placeholder="z. B. 264380" oninput="updateDuplicateSuggestions('rekl')">
+                        <div id="reklOrderMatches" class="duplicate-match-box"></div>
                     </div>
                     <div class="form-group">
                         <label>Tür / Artikel / Bezeichnung:</label>
                         <input type="text" id="reklTitel" placeholder="z. B. Porta A12 / Defektes Teil">
                     </div>
-                    <div class="form-group" id="optLeiterRekl">
-                        <label>Zuständiger Leiter:</label>
-                        <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
-                        <div id="vacationWarningRekl" style="margin-top:5px; font-size:0.82rem;"></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:13px;">
+                        <div id="optLeiterRekl">
+                            <label>Zuständiger Leiter:</label>
+                            <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
+                        </div>
+                        <div>
+                            <label>Priorität:</label>
+                            <select id="reklPriority">
+                                <option value="normal">⚪ Normal</option>
+                                <option value="hoch">⚡ Hoch</option>
+                                <option value="dringend">🔥 Dringend</option>
+                            </select>
+                        </div>
                     </div>
+                    <div id="vacationWarningRekl" style="margin-top:-8px; margin-bottom:10px; font-size:0.82rem;"></div>
                     <div class="form-group">
                         <label>Grund / Details (Motivo):</label>
                         <textarea id="reklDetails" rows="3" placeholder="Mengen, Maße, Fehlerbeschreibung / Motivo..."></textarea>
@@ -1097,6 +1203,7 @@
                 <div class="sort-box">
                     <label>Sortieren nach:</label>
                     <select id="reklSortSelect" onchange="renderReklamationen()">
+                        <option value="priority">🔥 Priorität (Dringend zuerst)</option>
                         <option value="date">📅 Datum (Neueste zuerst)</option>
                         <option value="nummer">🔢 Kommission / Nummer</option>
                         <option value="alpha">🔤 Alphabetisch (Kunde)</option>
@@ -1276,6 +1383,7 @@
                 <div class="sort-box">
                     <label>Sortieren nach:</label>
                     <select id="leiterSortSelect" onchange="if(currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter)">
+                        <option value="priority">🔥 Priorität (Dringend zuerst)</option>
                         <option value="date">📅 Datum (Neueste zuerst)</option>
                         <option value="nummer">🔢 Kommission / Nummer</option>
                         <option value="alpha">🔤 Alphabetisch</option>
@@ -1459,7 +1567,20 @@
             <div class="form-group"><label>Auftrag / Kunde:</label><input type="text" id="editTaskAuftrag"></div>
             <div class="form-group"><label>Auftragsnummer:</label><input type="text" id="editTaskAuftragsnummer"></div>
             <div class="form-group"><label>Tür / Artikel / Beschreibung:</label><input type="text" id="editTaskText"></div>
-            <div class="form-group"><label>Zuständiger Leiter:</label><select id="editTaskLeiter"></select></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:13px;">
+                <div>
+                    <label>Zuständiger Leiter:</label>
+                    <select id="editTaskLeiter"></select>
+                </div>
+                <div>
+                    <label>Priorität:</label>
+                    <select id="editTaskPriority">
+                        <option value="normal">⚪ Normal</option>
+                        <option value="hoch">⚡ Hoch</option>
+                        <option value="dringend">🔥 Dringend</option>
+                    </select>
+                </div>
+            </div>
             <div class="form-group"><label>Details:</label><textarea id="editTaskDetails" rows="2"></textarea></div>
             <div class="form-group"><label>Antwort von Leiter:</label><input type="text" id="editTaskAntwortLeiter"></div>
             <div class="form-group"><label>Problem:</label><input type="text" id="editTaskProblem"></div>
@@ -1582,6 +1703,132 @@
         let isApplyingRemoteData = false;
         let realtimeUnsubscribe = null;
         let pendingLocalTaskUpdates = {};
+
+        function getPriorityWeight(prio) {
+            if (prio === 'dringend') return 3;
+            if (prio === 'hoch') return 2;
+            return 1;
+        }
+
+        function normalizeLookupKey(val) {
+            return String(val || '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getStatusLabelDe(status) {
+            if (status === 'wartestand') return '⏸️ Wartestand';
+            if (status === 'erledigt') return '✓ Erledigt';
+            return '🔴 Offen';
+        }
+
+        function findMatchingTasks(queryText, fieldMode) {
+            const q = normalizeLookupKey(queryText);
+            if (!q || q.length < 2) return [];
+
+            return tasks.filter(t => {
+                const nr = normalizeLookupKey(t.auftragsnummer);
+                const cust = normalizeLookupKey(t.auftrag);
+                if (fieldMode === 'order') {
+                    return nr === q || (q.length >= 3 && nr.includes(q));
+                }
+                if (fieldMode === 'customer') {
+                    return cust === q || (q.length >= 3 && cust.includes(q));
+                }
+                return false;
+            });
+        }
+
+        function renderMatchBoxHTML(matches, labelTitle) {
+            if (!matches || matches.length === 0) return '';
+            const countText = matches.length === 1 ? '1 bestehender Eintrag' : `${matches.length} bestehende Einträge`;
+            const itemsHtml = matches.map(m => {
+                const st = getEffectiveTaskStatus(m);
+                const area = m.isReklamation ? (m.reklType === 'neubestellung' ? 'Neubestellung' : 'Reklamation') : 'Agenda';
+                const nrText = m.auftragsnummer ? `Nr.: ${m.auftragsnummer}` : '';
+                const custText = m.auftrag ? `Kunde: ${m.auftrag}` : '';
+                const itemText = m.text ? `Artikel: ${m.text}` : '';
+                const infoLine = [nrText, custText, itemText].filter(Boolean).join(' · ');
+
+                return `
+                    <div class="duplicate-match-item" onclick="openEditModal('${m.id}')">
+                        <div class="duplicate-match-title">${getStatusLabelDe(st)} · ${area} ${m.createdAt ? '(' + m.createdAt + ')' : ''}</div>
+                        <div class="duplicate-match-sub">${infoLine || 'Eintrag ohne Details'} — <strong>Zum Öffnen tippen</strong></div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="duplicate-match-header">
+                    <span>⚠️ ${labelTitle}: ${countText} gefunden</span>
+                </div>
+                ${itemsHtml}
+            `;
+        }
+
+        function updateDuplicateSuggestions(formPrefix) {
+            if (formPrefix === 'agenda') {
+                const custBox = document.getElementById('agendaCustomerMatches');
+                const orderBox = document.getElementById('agendaOrderMatches');
+                const custVal = document.getElementById('taskAuftrag')?.value || '';
+                const orderVal = document.getElementById('taskAuftragsnummer')?.value || '';
+
+                if (custBox) {
+                    const custMatches = findMatchingTasks(custVal, 'customer');
+                    if (custMatches.length > 0) {
+                        custBox.innerHTML = renderMatchBoxHTML(custMatches, 'Kunde/Auftrag bereits vorhanden');
+                        custBox.style.display = 'block';
+                    } else {
+                        custBox.innerHTML = '';
+                        custBox.style.display = 'none';
+                    }
+                }
+
+                if (orderBox) {
+                    const orderMatches = findMatchingTasks(orderVal, 'order');
+                    if (orderMatches.length > 0) {
+                        orderBox.innerHTML = renderMatchBoxHTML(orderMatches, 'Auftragsnummer bereits vorhanden');
+                        orderBox.style.display = 'block';
+                    } else {
+                        orderBox.innerHTML = '';
+                        orderBox.style.display = 'none';
+                    }
+                }
+            } else if (formPrefix === 'rekl') {
+                const custBox = document.getElementById('reklCustomerMatches');
+                const orderBox = document.getElementById('reklOrderMatches');
+                const custVal = document.getElementById('reklAuftrag')?.value || '';
+                const orderVal = document.getElementById('reklNummer')?.value || '';
+
+                if (custBox) {
+                    const custMatches = findMatchingTasks(custVal, 'customer');
+                    if (custMatches.length > 0) {
+                        custBox.innerHTML = renderMatchBoxHTML(custMatches, 'Kunde/Projekt bereits vorhanden');
+                        custBox.style.display = 'block';
+                    } else {
+                        custBox.innerHTML = '';
+                        custBox.style.display = 'none';
+                    }
+                }
+
+                if (orderBox) {
+                    const orderMatches = findMatchingTasks(orderVal, 'order');
+                    if (orderMatches.length > 0) {
+                        orderBox.innerHTML = renderMatchBoxHTML(orderMatches, 'Kommission/Auftragsnr. bereits vorhanden');
+                        orderBox.style.display = 'block';
+                    } else {
+                        orderBox.innerHTML = '';
+                        orderBox.style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        function refreshAllDuplicateSuggestions() {
+            updateDuplicateSuggestions('agenda');
+            updateDuplicateSuggestions('rekl');
+        }
 
         function getTodayIsoDate() {
             const d = new Date();
@@ -1959,6 +2206,7 @@
                 document.getElementById('newOcrRawText').style.display = 'none';
                 document.getElementById('taskAuftrag').value = '';
                 document.getElementById('taskAuftragsnummer').value = '';
+                updateDuplicateSuggestions('agenda');
                 setDeletePhotoButtonVisible('new', false);
             } else if (mode === 'rekl') {
                 reklFileData = { type: '', data: '', name: '' };
@@ -1970,6 +2218,7 @@
                 document.getElementById('reklOcrRawText').style.display = 'none';
                 document.getElementById('reklAuftrag').value = '';
                 document.getElementById('reklNummer').value = '';
+                updateDuplicateSuggestions('rekl');
                 setDeletePhotoButtonVisible('rekl', false);
             }
         }
@@ -2037,9 +2286,11 @@
             if (mode === 'new') {
                 if (parsed.auftragKunde) document.getElementById('taskAuftrag').value = parsed.auftragKunde;
                 if (parsed.auftragsnummer) document.getElementById('taskAuftragsnummer').value = parsed.auftragsnummer;
+                updateDuplicateSuggestions('agenda');
             } else if (mode === 'rekl') {
                 if (parsed.auftragKunde) document.getElementById('reklAuftrag').value = parsed.auftragKunde;
                 if (parsed.auftragsnummer) document.getElementById('reklNummer').value = parsed.auftragsnummer;
+                updateDuplicateSuggestions('rekl');
             }
         }
 
@@ -2466,6 +2717,11 @@
 
         function sortTaskList(list, mode) {
             return list.sort((a, b) => {
+                if (mode === 'priority') {
+                    const diff = getPriorityWeight(b.priority) - getPriorityWeight(a.priority);
+                    if (diff !== 0) return diff;
+                    return (parseInt(b.id.replace('task_', '')) || 0) - (parseInt(a.id.replace('task_', '')) || 0);
+                }
                 if (mode === 'nummer') return (a.auftragsnummer || '').toLowerCase().localeCompare((b.auftragsnummer || '').toLowerCase());
                 if (mode === 'alpha') return (a.auftrag || a.text || '').toLowerCase().localeCompare((b.auftrag || b.text || '').toLowerCase());
                 return (parseInt(b.id.replace('task_', '')) || 0) - (parseInt(a.id.replace('task_', '')) || 0);
@@ -3130,11 +3386,13 @@
             const text = document.getElementById('taskText').value;
             if (!text && !auftrag) return alert("Bitte Auftrag oder Beschreibung eingeben!");
             const leiterVal = document.getElementById('taskLeiter').value || '-';
+            const priorityVal = document.getElementById('taskPriority').value || 'normal';
             
             const newTask = {
                 id: 'task_' + Date.now(), isReklamation: false,
                 auftrag, auftragsnummer: document.getElementById('taskAuftragsnummer').value,
                 text, leiter: leiterVal,
+                priority: priorityVal,
                 details: document.getElementById('taskDetails').value,
                 antwortLeiter: document.getElementById('taskAntwortLeiter').value,
                 problem: document.getElementById('taskProblem').value,
@@ -3151,11 +3409,13 @@
             document.getElementById('taskAuftrag').value = ''; document.getElementById('taskAuftragsnummer').value = '';
             document.getElementById('taskText').value = ''; document.getElementById('taskDetails').value = '';
             document.getElementById('taskAntwortLeiter').value = ''; document.getElementById('taskProblem').value = '';
+            document.getElementById('taskPriority').value = 'normal';
             document.getElementById('filePreview').innerHTML = ''; document.getElementById('newOcrStatus').innerHTML = '';
             document.getElementById('newOcrRawText').style.display = 'none';
             setDeletePhotoButtonVisible('new', false);
             clearSketch('canvasAgenda'); newFileData = { type: '', data: '', name: '' };
             document.getElementById('newAgendaFormWrap').classList.remove('open');
+            refreshAllDuplicateSuggestions();
         }
 
         function addReklamation(alertUser = true) {
@@ -3163,11 +3423,13 @@
             const titel = document.getElementById('reklTitel').value;
             if (!titel && !auftrag) { if (alertUser) alert("Bitte mindestens Beschreibung eingeben!"); return null; }
             const leiterVal = document.getElementById('reklLeiter').value || 'Daniel';
+            const priorityVal = document.getElementById('reklPriority').value || 'normal';
 
             const t = {
                 id: 'task_' + Date.now(), isReklamation: true, reklType: document.getElementById('reklType').value,
                 auftrag, auftragsnummer: document.getElementById('reklNummer').value, text: titel || 'Reklamation',
                 leiter: leiterVal,
+                priority: priorityVal,
                 details: document.getElementById('reklDetails').value,
                 antwortLeiter: '', problem: '',
                 sketch: getSketchData('canvasRekl'),
@@ -3182,11 +3444,13 @@
             saveSingleTaskToCloud(t);
             document.getElementById('reklAuftrag').value = ''; document.getElementById('reklNummer').value = '';
             document.getElementById('reklTitel').value = ''; document.getElementById('reklDetails').value = '';
+            document.getElementById('reklPriority').value = 'normal';
             document.getElementById('reklFilePreview').innerHTML = ''; document.getElementById('reklOcrStatus').innerHTML = '';
             document.getElementById('reklOcrRawText').style.display = 'none';
             setDeletePhotoButtonVisible('rekl', false);
             clearSketch('canvasRekl'); reklFileData = { type: '', data: '', name: '' };
             document.getElementById('newReklFormWrap').classList.remove('open');
+            refreshAllDuplicateSuggestions();
             return t;
         }
 
@@ -3244,7 +3508,7 @@
             const list = document.getElementById('startOpenTasksList'); if (!list) return;
             const q = (document.getElementById('startSearchInput')?.value || '').toLowerCase();
             let openTasks = tasks.filter(t => getEffectiveTaskStatus(t) === 'offen' && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
-            list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'date').map(renderTaskRowHTML).join('');
+            list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'priority').map(renderTaskRowHTML).join('');
         }
 
         function renderTasks() {
@@ -3275,7 +3539,13 @@
 
         function renderTaskRowHTML(t) {
             const effStatus = getEffectiveTaskStatus(t);
+            const prio = t.priority || 'normal';
             let cardClass = 'task-card';
+            if (effStatus !== 'erledigt') {
+                if (prio === 'dringend') cardClass += ' is-urgent';
+                else if (prio === 'hoch') cardClass += ' is-high';
+            }
+
             let chipHtml = `<span class="status-chip offen"><span class="dot-red"></span> Offen</span>`;
 
             if (effStatus === 'wartestand') {
@@ -3284,6 +3554,13 @@
             } else if (effStatus === 'erledigt') {
                 cardClass += ' is-done';
                 chipHtml = `<span class="status-chip erledigt">✓ Erledigt</span>`;
+            }
+
+            let prioChipHtml = '';
+            if (prio === 'dringend') {
+                prioChipHtml = `<span class="priority-chip dringend">🔥 Dringend</span>`;
+            } else if (prio === 'hoch') {
+                prioChipHtml = `<span class="priority-chip hoch">⚡ Hoch</span>`;
             }
 
             let typeTag = t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 Neubestellung' : '📦 Reklamation') : '';
@@ -3312,7 +3589,10 @@
             return `
                 <div class="${cardClass}">
                     <div class="task-card-top">
-                        ${chipHtml}
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            ${chipHtml}
+                            ${prioChipHtml}
+                        </div>
                         ${typeTag ? `<span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">${typeTag}</span>` : ''}
                     </div>
                     <div class="task-card-title" style="text-decoration:${t.done ? 'line-through' : 'none'};">
@@ -3342,6 +3622,7 @@
             document.getElementById('editTaskAuftragsnummer').value = t.auftragsnummer || '';
             document.getElementById('editTaskText').value = t.text || '';
             document.getElementById('editTaskLeiter').value = t.leiter || '-';
+            document.getElementById('editTaskPriority').value = t.priority || 'normal';
             document.getElementById('editTaskDetails').value = t.details || '';
             document.getElementById('editTaskAntwortLeiter').value = t.antwortLeiter || '';
             document.getElementById('editTaskProblem').value = t.problem || '';
@@ -3382,6 +3663,7 @@
                 auftragsnummer: document.getElementById('editTaskAuftragsnummer').value,
                 text: document.getElementById('editTaskText').value,
                 leiter: document.getElementById('editTaskLeiter').value,
+                priority: document.getElementById('editTaskPriority').value || 'normal',
                 details: document.getElementById('editTaskDetails').value,
                 antwortLeiter: document.getElementById('editTaskAntwortLeiter').value,
                 problem: document.getElementById('editTaskProblem').value,
@@ -3448,6 +3730,7 @@
             renderTasks();
             renderReklamationen();
             renderStats();
+            refreshAllDuplicateSuggestions();
             if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
         }
 
