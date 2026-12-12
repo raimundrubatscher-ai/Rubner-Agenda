@@ -8,314 +8,725 @@
     <meta name="apple-mobile-web-app-title" content="Rubner Agenda">
     <meta name="application-name" content="Rubner Agenda">
     
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23B91C1C'/><text x='50' y='72' font-size='65' font-family='Arial, sans-serif' font-weight='bold' fill='white' text-anchor='middle'>R</text></svg>">
 
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
     <style>
         :root {
             --rubner-red: #B91C1C;
-            --rubner-red-dark: #881337;
-            --rubner-gray: #334155;
-            --rubner-light-red: #FEF2F2;
+            --rubner-red-soft: rgba(185, 28, 28, 0.08);
+            --rubner-red-dark: #991B1B;
+            --rubner-slate: #1E293B;
             --rubner-orange: #D97706;
-            --rubner-light-orange: #FFFBEB;
-            --bg-gray: #F4F6F9;
-            --card-bg: rgba(255, 255, 255, 0.94);
-            --text-dark: #0F172A;
+            --rubner-orange-bg: #FFFBEB;
+            --bg-base: #F3F5F8;
+            --card-surface: rgba(255, 255, 255, 0.90);
+            --card-solid: #FFFFFF;
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
             --text-muted: #64748B;
-            --border-color: #E2E8F0;
+            --border-subtle: rgba(203, 213, 225, 0.85);
             --green-done: #10B981;
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
         body {
-            background-color: var(--bg-gray);
-            color: var(--text-dark);
-            padding-bottom: 95px;
-            position: relative;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            padding-bottom: 96px;
             min-height: 100vh;
+            position: relative;
             overflow-x: hidden;
         }
 
-        /* GANZSEITIGES DEZENTES RUBNER-R IM HINTERGRUND */
-        body::before {
-            content: "";
+        /* GANZSEITIGES ARCHITEKTONISCHES RUBNER-R IM HINTERGRUND */
+        .rubner-bg-watermark {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
+            overflow: hidden;
             background-image:
-                linear-gradient(to right, rgba(185, 28, 28, 0.035) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(185, 28, 28, 0.035) 1px, transparent 1px),
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000'%3E%3Ctext x='54%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, Helvetica, sans-serif' font-weight='900' font-size='860' fill='%23B91C1C' fill-opacity='0.045'%3ER%3C/text%3E%3C/svg%3E");
-            background-size: 48px 48px, 48px 48px, 92% 92%;
-            background-position: top left, top left, 65% 48%;
-            background-repeat: repeat, repeat, no-repeat;
+                linear-gradient(to right, rgba(185, 28, 28, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(185, 28, 28, 0.04) 1px, transparent 1px);
+            background-size: 44px 44px;
         }
 
-        header, .profile-bar, main, .modal, #imageModal {
+        .rubner-bg-watermark svg {
+            position: absolute;
+            right: -8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: min(92vw, 760px);
+            height: auto;
+            opacity: 0.11;
+        }
+
+        header, main, .modal, #imageModal {
             position: relative;
             z-index: 1;
         }
 
+        /* HEADER */
         header {
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(8px);
-            border-bottom: 2px solid var(--rubner-red);
-            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 18px;
             position: sticky;
             top: 0;
             z-index: 100;
-            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
         }
-        .header-content { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        
-        .brand-logo { display: flex; flex-direction: column; line-height: 0.95; }
-        .brand-rubner { font-size: 1.55rem; font-weight: 900; color: var(--rubner-red); letter-spacing: 1.5px; text-transform: uppercase; }
-        .brand-tueren { font-size: 1.02rem; font-weight: 700; color: var(--rubner-gray); margin-left: 2px; }
-        .brand-agenda { font-size: 0.72rem; font-weight: bold; background-color: var(--rubner-red); color: white; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; letter-spacing: 0.5px; }
 
-        .header-right { display: flex; align-items: center; gap: 10px; }
-        .calendar-btn-header { background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--text-dark); padding: 7px 12px; border-radius: 999px; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: border-color 0.2s; }
-        .calendar-btn-header:hover { border-color: var(--rubner-red); }
-
-        .profile-bar {
-            background: rgba(15, 23, 42, 0.94);
-            color: #F8FAFC;
-            padding: 8px 18px;
-            font-size: 0.84rem;
+        .header-content {
+            max-width: 980px;
+            margin: 0 auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
+            gap: 10px;
         }
-        .profile-bar button { background: var(--rubner-red); color: white; border: none; padding: 5px 11px; border-radius: 6px; font-weight: bold; cursor: pointer; }
 
+        .brand-block {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .brand-top-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .brand-rubner {
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: var(--rubner-red);
+            letter-spacing: 0.8px;
+            line-height: 1;
+        }
+
+        .brand-agenda {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+            line-height: 1;
+        }
+
+        .brand-sub-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-tueren {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .date-pill-header {
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            color: var(--text-secondary);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+
+        .date-pill-header:hover {
+            border-color: var(--rubner-red);
+            color: var(--rubner-red);
+            background: #FFF;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .profile-pill {
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .profile-pill:hover {
+            border-color: var(--rubner-red);
+        }
+
+        .sync-pill {
+            background: #ECFDF5;
+            border: 1px solid #A7F3D0;
+            color: #065F46;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* BOTTOM NAVIGATION */
         .mobile-nav {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background-color: rgba(15, 23, 42, 0.97);
-            backdrop-filter: blur(8px);
+            background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             display: flex;
             justify-content: space-around;
-            padding: 10px 0;
+            padding: 8px 4px 10px;
             z-index: 1000;
-            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.16);
-            border-top: 2px solid var(--rubner-red);
-            overflow-x: auto;
+            box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.18);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .mobile-nav-btn { background: none; border: none; color: #94A3B8; display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; gap: 3px; cursor: pointer; flex: 1; font-weight: bold; min-width: 46px; }
-        .mobile-nav-btn.active { color: #FFFFFF; }
 
-        main { max-width: 1100px; margin: 16px auto; padding: 0 15px; }
+        .mobile-nav-btn {
+            background: none;
+            border: none;
+            color: #94A3B8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.68rem;
+            gap: 4px;
+            cursor: pointer;
+            flex: 1;
+            font-weight: 600;
+            padding: 4px 2px;
+            transition: color 0.15s;
+        }
+
+        .mobile-nav-btn svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .mobile-nav-btn.active {
+            color: #FFFFFF;
+        }
+
+        .mobile-nav-btn.active svg {
+            stroke: #F87171;
+        }
+
+        /* MAIN CONTAINER */
+        main {
+            max-width: 980px;
+            margin: 14px auto;
+            padding: 0 14px;
+        }
+
         .view-section { display: none; }
         .view-section.active { display: block; }
 
+        /* CARDS */
         .card {
-            background-color: var(--card-bg);
-            backdrop-filter: blur(4px);
-            border-radius: 14px;
-            padding: 18px;
-            margin-bottom: 16px;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-            border: 1px solid var(--border-color);
-        }
-        .card-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--text-dark); }
-
-        /* MODERNES EDITORIAL-BUCH LAYOUT */
-        .book-shell {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(6px);
-            border: 1px solid var(--border-color);
-            border-top: 4px solid var(--rubner-red);
+            background: var(--card-surface);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border-radius: 16px;
             padding: 18px;
-            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-subtle);
         }
-        .book-nav-bar {
+
+        .card-header-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
             flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
             gap: 8px;
-            background: #F8FAFC;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 10px 12px;
+            letter-spacing: -0.2px;
+        }
+
+        /* STATUS FILTER BAR (OFFEN / WARTESTAND / ERLEDIGT) */
+        .status-pills-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
             margin-bottom: 14px;
         }
-        .book-date-banner {
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 12px;
-            margin-bottom: 16px;
+
+        .status-pill-btn {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 10px 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: all 0.15s;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .status-pill-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .status-pill-sub {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .dot-red { width: 9px; height: 9px; border-radius: 50%; background: var(--rubner-red); display: inline-block; }
+        .dot-amber { width: 9px; height: 9px; border-radius: 50%; background: var(--rubner-orange); display: inline-block; }
+        .dot-green { width: 9px; height: 9px; border-radius: 50%; background: var(--green-done); display: inline-block; }
+
+        .status-pill-btn.active-offen {
+            background: #FEF2F2;
+            border: 1.5px solid var(--rubner-red);
+        }
+
+        .status-pill-btn.active-wartestand {
+            background: #FFFBEB;
+            border: 1.5px solid var(--rubner-orange);
+        }
+
+        .status-pill-btn.active-erledigt {
+            background: #ECFDF5;
+            border: 1.5px solid var(--green-done);
+        }
+
+        /* MODERNE AUFGABEN-KARTE */
+        .task-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #E2E8F0;
+            border-left: 4px solid var(--rubner-red);
+            border-radius: 14px;
+            padding: 14px 15px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.12s, box-shadow 0.12s;
+        }
+
+        .task-card.is-waiting {
+            border-color: #FCD34D;
+            border-left: 4px solid var(--rubner-orange);
+            background: rgba(255, 253, 245, 0.96);
+        }
+
+        .task-card.is-done {
+            border-color: #E2E8F0;
+            border-left: 4px solid var(--green-done);
+            opacity: 0.78;
+        }
+
+        .task-card-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
             gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
         }
-        .book-date-main {
-            font-size: 1.2rem;
-            font-weight: 900;
-            color: var(--text-dark);
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
         }
-        .book-kw-pill {
-            background: var(--rubner-light-red);
+
+        .status-chip.offen {
+            background: #FEF2F2;
             color: var(--rubner-red);
             border: 1px solid #FECACA;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: bold;
-        }
-        .book-pages-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 16px;
-        }
-        @media (min-width: 820px) {
-            .book-pages-grid {
-                grid-template-columns: 1fr 1.15fr;
-            }
-        }
-        .book-page {
-            background: rgba(255, 255, 255, 0.96);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 16px;
-        }
-        .book-entry-row {
-            background: #FFFFFF;
-            border: 1px solid var(--border-color);
-            border-left: 4px solid var(--rubner-red);
-            border-radius: 10px;
-            padding: 12px;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
-        }
-        .book-entry-row.done-entry {
-            opacity: 0.68;
-            border-left-color: var(--green-done);
-        }
-        .book-tag {
-            display: inline-block;
-            font-size: 0.72rem;
-            font-weight: bold;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: #F1F5F9;
-            color: var(--rubner-gray);
-            border: 1px solid #CBD5E1;
-            margin-right: 6px;
         }
 
-        .form-group { margin-bottom: 14px; }
-        label { display: block; font-size: 0.84rem; font-weight: bold; margin-bottom: 6px; color: var(--rubner-gray); }
-        input[type="text"], input[type="date"], input[type="time"], select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 0.95rem;
-            background-color: #FFFFFF;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-        input[type="text"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus, textarea:focus {
-            border-color: var(--rubner-red);
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
-        }
-
-        .search-box { margin-bottom: 10px; position: relative; }
-        .search-box input { padding-left: 36px; background-color: #FFF; border: 1px solid #CBD5E1; font-weight: 600; }
-        .search-box input:focus { border-color: var(--rubner-red); }
-        .search-icon { position: absolute; left: 12px; top: 13px; font-size: 1rem; color: var(--text-muted); }
-
-        .sort-box { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-        .sort-box label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0; white-space: nowrap; }
-
-        .btn { background-color: var(--rubner-red); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; display: inline-block; text-decoration: none; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.2); }
-        .btn:hover { background-color: #991B1B; }
-        .btn-photo { background-color: #0F766E; color: white; border: none; padding: 11px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.92rem; text-align: center; margin-bottom: 8px; }
-        .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.82rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
-
-        .btn-secondary { background-color: #FFFFFF; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.84rem; font-weight: bold; box-shadow: none; border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer; }
-        .btn-secondary:hover { background-color: #F8FAFC; }
-        .btn-wait { background-color: #FFFBEB; color: #B45309; width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: bold; box-shadow: none; border: 1px solid #F59E0B; border-radius: 8px; cursor: pointer; }
-        .btn-send-collega { background-color: #2563EB; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .btn-mail-action { background-color: #059669; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .btn-toggle { background-color: #F8FAFC; color: var(--rubner-gray); border: 1px dashed #94A3B8; width: 100%; padding: 9px 12px; font-weight: bold; font-size: 0.85rem; border-radius: 8px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
-        .btn-mail { background-color: #059669; color: white; padding: 12px 18px; font-size: 0.95rem; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
-        .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; border: none; cursor: pointer; }
-
-        .photo-box { background: rgba(240, 253, 250, 0.92); border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.84rem; color: #115E59; }
-        .ocr-raw-box { margin-top: 8px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; font-size: 0.78rem; color: #334155; max-height: 95px; overflow-y: auto; white-space: pre-wrap; display: none; }
-
-        .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-        .sub-tab-btn { flex: 1; min-width: 90px; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 9px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
-        .sub-tab-btn.active { background: var(--rubner-red); border-color: var(--rubner-red); color: white; }
-
-        .wait-badge {
-            display: inline-block;
+        .status-chip.wartestand {
             background: #FEF3C7;
             color: #92400E;
             border: 1px solid #F59E0B;
-            border-radius: 999px;
-            padding: 2px 8px;
-            font-size: 0.74rem;
-            font-weight: bold;
-            margin-left: 6px;
         }
 
-        .sketch-container { border: 1px solid var(--border-color); border-radius: 8px; background-color: #FFFFFF; position: relative; margin-top: 6px; }
-        .sketch-canvas { border-radius: 8px; width: 100%; height: 220px; touch-action: none; background: #FFFFFF; cursor: crosshair; }
-        .sketch-tools { display: flex; gap: 6px; padding: 8px; background: #F8FAFC; border-top: 1px solid var(--border-color); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; flex-wrap: wrap; }
+        .status-chip.erledigt {
+            background: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
+        }
+
+        .task-card-title {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .task-card-meta {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .task-card-note {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #F8FAFC;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            color: #334155;
+            border: 1px solid #E2E8F0;
+            line-height: 1.45;
+        }
+
+        .task-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #F1F5F9;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .task-card-date {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .task-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--rubner-red);
+            color: var(--rubner-red);
+            background: #FFF;
+        }
+
+        .icon-btn.wait-btn {
+            background: #FFFBEB;
+            border-color: #F59E0B;
+            color: #B45309;
+        }
+
+        .icon-btn.done-btn {
+            background: #ECFDF5;
+            border-color: #6EE7B7;
+            color: #065F46;
+        }
+
+        /* BUCH ANSICHT (EDITORIAL) */
+        .book-day-bar {
+            background: var(--card-surface);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .book-day-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .book-date-center {
+            text-align: center;
+            flex: 1;
+        }
+
+        .book-date-heading {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .book-date-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .cat-filter-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+
+        .cat-pill {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #CBD5E1;
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .cat-pill.active {
+            background: var(--rubner-slate);
+            border-color: var(--rubner-slate);
+            color: #FFFFFF;
+        }
+
+        .book-note-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #E2E8F0;
+            border-left: 4px solid var(--rubner-red);
+            border-radius: 14px;
+            padding: 13px 15px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .book-note-card.cat-betrieb { border-left-color: #78350F; }
+        .book-note-card.cat-erinnerung { border-left-color: #D97706; }
+        .book-note-card.cat-info { border-left-color: #0284C7; }
+        .book-note-card.is-done { opacity: 0.65; border-left-color: var(--green-done); }
+
+        .book-note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            gap: 8px;
+        }
+
+        .book-cat-badge {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #F1F5F9;
+            color: var(--text-primary);
+        }
+
+        .book-time-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .book-note-body {
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            line-height: 1.48;
+            white-space: pre-wrap;
+        }
+
+        .book-note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #F1F5F9;
+        }
+
+        .fab-book-btn {
+            position: sticky;
+            bottom: 84px;
+            float: right;
+            background: #FFFFFF;
+            color: var(--text-primary);
+            border: 1.5px solid #CBD5E1;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-size: 0.86rem;
+            font-weight: 800;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            z-index: 20;
+        }
+
+        .fab-book-btn:hover {
+            border-color: var(--rubner-red);
+            color: var(--rubner-red);
+        }
+
+        /* FORM CONTROLS */
+        .form-group { margin-bottom: 13px; }
+        label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; color: var(--text-secondary); }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            background-color: #FFFFFF;
+            color: var(--text-primary);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--rubner-red);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.10);
+        }
+
+        .search-box { margin-bottom: 10px; position: relative; }
+        .search-box input { padding-left: 36px; background-color: #FFFFFF; border: 1px solid #CBD5E1; font-weight: 500; }
+        .search-icon { position: absolute; left: 12px; top: 11px; font-size: 0.95rem; color: var(--text-muted); }
+
+        .sort-box { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .sort-box label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0; white-space: nowrap; }
+
+        .btn {
+            background-color: var(--rubner-red);
+            color: white;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            font-size: 0.92rem;
+            text-align: center;
+            display: inline-block;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(185, 28, 28, 0.22);
+            transition: background 0.15s;
+        }
+        .btn:hover { background-color: var(--rubner-red-dark); }
+
+        .btn-secondary {
+            background-color: #FFFFFF;
+            color: var(--text-primary);
+            width: auto;
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            border: 1px solid #CBD5E1;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+        .btn-secondary:hover { background-color: #F8FAFC; }
+
+        .btn-photo { background-color: #0F766E; color: white; border: none; padding: 10px 14px; border-radius: 9px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.88rem; margin-bottom: 6px; }
+        .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 7px 11px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.8rem; margin-top: 6px; }
+        .btn-toggle { background-color: #F8FAFC; color: var(--text-secondary); border: 1px dashed #94A3B8; width: 100%; padding: 9px 12px; font-weight: 700; font-size: 0.82rem; border-radius: 9px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+        .btn-mail { background-color: #059669; color: white; padding: 11px 16px; font-size: 0.92rem; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
+        .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+
+        .photo-box { background: rgba(240, 253, 250, 0.92); border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.82rem; color: #115E59; }
+        .ocr-raw-box { margin-top: 8px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; font-size: 0.76rem; color: #334155; max-height: 95px; overflow-y: auto; white-space: pre-wrap; display: none; }
+
+        .sketch-container { border: 1px solid #CBD5E1; border-radius: 10px; background-color: #FFFFFF; position: relative; margin-top: 6px; }
+        .sketch-canvas { border-radius: 10px; width: 100%; height: 220px; touch-action: none; background: #FFFFFF; cursor: crosshair; }
+        .sketch-tools { display: flex; gap: 6px; padding: 8px; background: #F8FAFC; border-top: 1px solid #E2E8F0; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; flex-wrap: wrap; }
 
         .optional-field { display: none; margin-top: 8px; }
         .optional-field.open { display: block; }
 
-        .leiter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-        .leiter-card { background: rgba(255,255,255,0.95); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+        .leiter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
+        .leiter-card { background: rgba(255,255,255,0.95); border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s; box-shadow: var(--shadow-sm); }
         .leiter-card:active { transform: scale(0.97); }
         .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: rgba(254, 242, 242, 0.95); }
         .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: rgba(255, 251, 235, 0.95); }
 
-        .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; color: white; display: inline-block; margin-top: 4px; }
+        .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: white; display: inline-block; margin-top: 5px; }
         .badge-red { background-color: var(--rubner-red); }
         .badge-green { background-color: var(--green-done); }
         .badge-orange { background-color: var(--rubner-orange); }
 
-        .item-row { padding: 14px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-        .task-details-list { font-size: 0.88rem; color: #334155; margin-top: 8px; line-height: 1.5; background: rgba(248, 250, 252, 0.95); padding: 10px; border-radius: 8px; border-left: 4px solid var(--rubner-red); }
-        .task-details-list div { margin-bottom: 4px; }
-        .task-meta-dates { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
-        .img-preview { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 10px; object-fit: cover; border: 1px solid var(--border-color); cursor: pointer; transition: opacity 0.2s; }
-        .img-preview:hover { opacity: 0.9; }
-        .pdf-link { display: inline-block; margin-top: 8px; padding: 8px 14px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: bold; font-size: 0.85rem; border: 1px solid var(--border-color); }
+        .img-preview { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 8px; object-fit: cover; border: 1px solid #E2E8F0; cursor: pointer; }
+        .pdf-link { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: 700; font-size: 0.8rem; border: 1px solid #CBD5E1; }
 
-        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.62); z-index: 2000; padding: 15px; overflow-y: auto; }
-        .modal-content { background: #FFFFFF; border-radius: 14px; padding: 20px; max-width: 600px; margin: 10px auto; border: 1px solid var(--border-color); }
+        /* MODALS */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(4px); z-index: 2000; padding: 15px; overflow-y: auto; }
+        .modal-content { background: #FFFFFF; border-radius: 16px; padding: 20px; max-width: 580px; margin: 14px auto; border: 1px solid #E2E8F0; box-shadow: var(--shadow-md); }
 
         .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         .cal-grid { display: grid; grid-template-columns: 35px repeat(7, 1fr); gap: 3px; text-align: center; width: 100%; }
-        .cal-day-header { font-size: 0.75rem; font-weight: bold; color: var(--text-muted); padding: 4px 0; }
-        .cal-kw-header { font-size: 0.7rem; font-weight: bold; color: var(--rubner-red); background: #F1F5F9; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
-        .cal-cell { background: white; border: 1px solid var(--border-color); border-radius: 6px; height: 55px; padding: 3px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; overflow: hidden; }
-        .cal-cell:hover { background: #F8FAFC; border-color: var(--rubner-red); }
+        .cal-day-header { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
+        .cal-kw-header { font-size: 0.7rem; font-weight: 700; color: var(--rubner-red); background: #F1F5F9; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+        .cal-cell { background: white; border: 1px solid #E2E8F0; border-radius: 6px; height: 55px; padding: 3px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; overflow: hidden; }
         .cal-cell.other-month { background: #F8FAFC; color: #CBD5E1; }
-        .cal-cell.today { border: 2px solid var(--rubner-red); font-weight: bold; }
-        .cal-cell.has-event { background-color: var(--rubner-light-orange); border-color: var(--rubner-orange); }
-        .cal-day-num { font-weight: bold; text-align: right; }
+        .cal-cell.today { border: 2px solid var(--rubner-red); font-weight: 700; }
+        .cal-cell.has-event { background-color: var(--rubner-orange-bg); border-color: var(--rubner-orange); }
+        .cal-day-num { font-weight: 700; text-align: right; }
         .cal-event-dot { font-size: 0.6rem; background: var(--rubner-orange); color: white; border-radius: 3px; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 
         #imageModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 3000; justify-content: center; align-items: center; padding: 10px; }
@@ -355,210 +766,211 @@
 </head>
 <body>
 
+    <!-- GANZSEITIGES RUBNER R WASSERZEICHEN -->
+    <div class="rubner-bg-watermark" aria-hidden="true">
+        <svg viewBox="0 0 600 760" xmlns="http://www.w3.org/2000/svg">
+            <path d="M90 60 H335 C445 60 515 125 515 225 C515 305 468 362 392 382 L530 700 H392 L272 400 H205 V700 H90 Z M205 162 V302 H322 C372 302 402 274 402 232 C402 190 372 162 322 162 Z" fill="#B91C1C"/>
+        </svg>
+    </div>
+
     <header>
         <div class="header-content">
-            <div class="brand-logo">
-                <div><span class="brand-rubner">RUBNER</span><span class="brand-agenda">AGENDA</span></div>
-                <div class="brand-tueren">türen</div>
+            <div class="brand-block">
+                <div class="brand-top-row">
+                    <span class="brand-rubner">RUBNER</span>
+                    <span class="brand-agenda">AGENDA</span>
+                </div>
+                <div class="brand-sub-row">
+                    <span class="brand-tueren">türen</span>
+                    <button type="button" class="date-pill-header" onclick="openCalendarModal()">
+                        <span id="headerKwDisplay">KW -</span> · <span id="currentDateDisplay">-</span>
+                    </button>
+                </div>
             </div>
-            <div class="header-right">
-                <button class="calendar-btn-header" onclick="openCalendarModal()">
-                    📅 <span id="headerKwDisplay">KW -</span> | <span id="currentDateDisplay">-</span>
+            <div class="header-actions">
+                <button type="button" class="sync-pill" onclick="manualCloudSync()" title="Cloud Sync">☁️ Sync</button>
+                <button type="button" class="profile-pill" onclick="changeUserCode()">
+                    <span>👤</span> <span id="userCodeDisplay">-</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <div class="profile-bar">
-        <div>👤 Profil: <strong id="userCodeDisplay">-</strong></div>
-        <div style="display:flex; gap:6px;">
-            <button onclick="manualCloudSync()" style="background:#059669; color:white; border:none; padding:4px 8px; border-radius:4px; font-weight:bold; cursor:pointer;">☁️ Cloud Sync</button>
-            <button onclick="changeUserCode()">🔑 Ändern</button>
-        </div>
-    </div>
-
     <main>
         <!-- START -->
         <section id="sec-start" class="view-section active">
             <div class="card">
-                <div class="card-title">📅 Kalender-Eintrag / Termin hinzufügen</div>
-                <div class="form-group">
-                    <label>Datum auswählen:</label>
-                    <input type="date" id="homeEventDate">
+                <div class="card-header-row">
+                    <div class="card-title">📊 Übersicht</div>
+                    <button type="button" class="btn-secondary" onclick="switchTab('agenda')">+ Neue Aufgabe</button>
                 </div>
-                <div class="form-group">
-                    <label>Beschreibung (z.B. Reifenwechsel):</label>
-                    <input type="text" id="homeEventText" placeholder="Terminbeschreibung...">
+                <div class="status-pills-bar">
+                    <button type="button" class="status-pill-btn active-offen" onclick="switchTab('agenda'); setAgendaFilter('offen');">
+                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countStartOffen">0</span>)</span>
+                    </button>
+                    <button type="button" class="status-pill-btn active-wartestand" onclick="switchTab('agenda'); setAgendaFilter('wartestand');">
+                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countStartWartestand">0</span>)</span>
+                        <span class="status-pill-sub">bis Datum optional</span>
+                    </button>
+                    <button type="button" class="status-pill-btn active-erledigt" onclick="switchTab('agenda'); setAgendaFilter('erledigt');">
+                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countStartErledigt">0</span>)</span>
+                    </button>
                 </div>
-                <div class="form-group">
-                    <label>Leiter (optional):</label>
-                    <select id="homeEventLeiter">
-                        <option value="">- Kein Leiter / Allgemein -</option>
-                    </select>
-                </div>
-                <button class="btn" onclick="addHomeCalendarEvent()">Termin in Kalender eintragen</button>
             </div>
 
             <div class="card">
-                <div class="card-title">📊 Übersichts-Dashboard</div>
-                <div id="statsSummary" style="font-size: 0.95rem; color: var(--text-dark); margin-bottom: 15px; line-height: 1.6;"></div>
-                <button class="btn" onclick="switchTab('agenda')">+ Neue Agenda-Aufgabe</button>
-            </div>
-
-            <div class="card">
-                <div class="card-title">🔴 Offene Aufgaben & Reklamationen</div>
+                <div class="card-header-row">
+                    <div class="card-title">🔴 Aktuelle offene Aufgaben & Reklamationen</div>
+                </div>
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
-                    <input type="text" id="startSearchInput" placeholder="Suche in offenen Aufgaben (Auftrag, Nr., Text)..." oninput="renderStartOpenTasks()">
+                    <input type="text" id="startSearchInput" placeholder="Suche nach Auftrag, Nummer, Artikel..." oninput="renderStartOpenTasks()">
                 </div>
                 <div id="startOpenTasksList"></div>
             </div>
+
+            <div class="card">
+                <div class="card-header-row">
+                    <div class="card-title">📅 Schneller Kalender-Termin</div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+                    <div>
+                        <label>Datum:</label>
+                        <input type="date" id="homeEventDate">
+                    </div>
+                    <div>
+                        <label>Leiter (optional):</label>
+                        <select id="homeEventLeiter">
+                            <option value="">- Allgemein -</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Beschreibung:</label>
+                    <input type="text" id="homeEventText" placeholder="z.B. Besprechung Baustelle...">
+                </div>
+                <button class="btn" onclick="addHomeCalendarEvent()">Termin eintragen</button>
+            </div>
         </section>
 
-        <!-- ALLGEMEIN-BUCH (TÄGLICHES BUCH-LAYOUT OHNE AUFTRAGSBEZUG) -->
+        <!-- BUCH (ALLGEMEINAGENDA OHNE AUFTRAG) -->
         <section id="sec-buch" class="view-section">
-            <div class="book-shell">
-                <div class="book-nav-bar">
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                        <button type="button" class="btn-secondary" onclick="shiftBookDay(-1)">◀ Vortag</button>
-                        <button type="button" class="btn-secondary" onclick="jumpBookToToday()">Heute</button>
-                        <button type="button" class="btn-secondary" onclick="shiftBookDay(1)">Nächster Tag ▶</button>
-                    </div>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input type="date" id="bookDatePicker" onchange="setBookDate(this.value)" style="width:auto; padding:6px 10px; font-size:0.85rem; background:#FFF;">
-                    </div>
-                </div>
-
-                <div class="book-date-banner">
-                    <div class="book-date-main" id="bookCurrentDateHeading">-</div>
-                    <div class="book-kw-pill" id="bookCurrentKwBadge">KW -</div>
-                </div>
-
-                <div class="book-pages-grid">
-                    <!-- LINKE SEITE: NEUER ALLGEMEINER EINTRAG -->
-                    <div class="book-page">
-                        <div class="card-title" style="color:var(--text-dark); margin-bottom:10px;">✍️ Neuer allgemeiner Eintrag</div>
-                        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Für allgemeine Notizen, Infos, Werkstatt/Betrieb oder Erinnerungen ohne Auftrag.</p>
-
-                        <div class="form-group">
-                            <label>Rubrik:</label>
-                            <select id="bookEntryCategory">
-                                <option value="Allgemein">📌 Allgemein</option>
-                                <option value="Info">ℹ️ Info</option>
-                                <option value="Betrieb / Werkstatt">🏭 Betrieb / Werkstatt</option>
-                                <option value="Erinnerung">⏰ Erinnerung</option>
-                            </select>
+            <div class="book-day-bar">
+                <div class="book-day-controls">
+                    <button type="button" class="btn-secondary" onclick="shiftBookDay(-1)">◀ Vortag</button>
+                    <div class="book-date-center">
+                        <div class="book-date-heading" id="bookCurrentDateHeading">-</div>
+                        <div class="book-date-sub">
+                            <span id="bookCurrentKwBadge">KW -</span> ·
+                            <input type="date" id="bookDatePicker" onchange="setBookDate(this.value)" style="width:auto; padding:2px 6px; font-size:0.74rem; border-radius:6px; border:1px solid #CBD5E1;">
+                            <button type="button" onclick="jumpBookToToday()" style="background:none; border:none; color:var(--rubner-red); font-weight:700; font-size:0.74rem; cursor:pointer; margin-left:4px;">Heute</button>
                         </div>
-
-                        <div class="form-group">
-                            <label>Uhrzeit (optional):</label>
-                            <input type="time" id="bookEntryTime">
-                        </div>
-
-                        <div class="form-group">
-                            <label>Notiz / Eintrag für diesen Tag:</label>
-                            <textarea id="bookEntryText" rows="4" placeholder="Allgemeine Notiz, Info oder Erinnerung eintragen..."></textarea>
-                        </div>
-
-                        <button type="button" class="btn" onclick="addBookEntry()">📖 In Tagesseite eintragen</button>
                     </div>
-
-                    <!-- RECHTE SEITE: TAGESSEITE & TAGE MIT EINTRÄGEN -->
-                    <div class="book-page">
-                        <div class="card-title" style="color:var(--text-dark); margin-bottom:10px;">📄 Einträge am ausgewählten Tag</div>
-                        <div id="bookDayEntriesList"></div>
-
-                        <hr style="border:none; border-top:1px solid var(--border-color); margin:16px 0;">
-
-                        <div style="font-weight:bold; font-size:0.88rem; color:var(--rubner-gray); margin-bottom:8px;">🗂️ Tage mit allgemeinen Einträgen:</div>
-                        <div id="bookRecordedDatesList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-                    </div>
+                    <button type="button" class="btn-secondary" onclick="shiftBookDay(1)">Nächster Tag ▶</button>
                 </div>
             </div>
+
+            <div class="cat-filter-strip" id="bookCatFilterStrip">
+                <button type="button" class="cat-pill active" onclick="setBookCategoryFilter('ALL', this)">📌 Alle (<span id="bookCountAll">0</span>)</button>
+                <button type="button" class="cat-pill" onclick="setBookCategoryFilter('Info', this)">ℹ️ Info (<span id="bookCountInfo">0</span>)</button>
+                <button type="button" class="cat-pill" onclick="setBookCategoryFilter('Betrieb / Werkstatt', this)">🏭 Betrieb (<span id="bookCountBetrieb">0</span>)</button>
+                <button type="button" class="cat-pill" onclick="setBookCategoryFilter('Erinnerung', this)">⏰ Erinnerung (<span id="bookCountErinnerung">0</span>)</button>
+                <button type="button" class="cat-pill" onclick="setBookCategoryFilter('Allgemein', this)">📝 Allgemein (<span id="bookCountAllgemein">0</span>)</button>
+            </div>
+
+            <div id="bookDayEntriesList"></div>
+
+            <div class="card" style="margin-top:14px;">
+                <div style="font-weight:700; font-size:0.82rem; color:var(--text-secondary); margin-bottom:8px;">🗂️ Tage mit Einträgen:</div>
+                <div id="bookRecordedDatesList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+
+            <button type="button" class="fab-book-btn" onclick="openNewBookEntryModal()">📖 Neuer Eintrag</button>
         </section>
 
         <!-- AGENDA -->
         <section id="sec-agenda" class="view-section">
             <div class="card">
-                <div class="card-title">📅 Neue Aufgabe anlegen</div>
-
-                <div class="form-group">
-                    <label>Auftrag / Kunde (Kommission + Kunde):</label>
-                    <input type="text" id="taskAuftrag" placeholder="Kommission + Kunde...">
+                <div class="card-header-row">
+                    <div class="card-title">📋 Aufgaben-Übersicht</div>
+                    <button type="button" class="btn-secondary" onclick="toggleField('newAgendaFormWrap')">+ Aufgabe erfassen</button>
                 </div>
 
-                <div class="form-group">
-                    <label>Auftragsnummer (Auftrag):</label>
-                    <input type="text" id="taskAuftragsnummer" placeholder="z. B. 264380">
-                </div>
+                <div id="newAgendaFormWrap" class="optional-field" style="border-top:1px solid #E2E8F0; padding-top:14px; margin-bottom:14px;">
+                    <div class="form-group">
+                        <label>Auftrag / Kunde (Kommission + Kunde):</label>
+                        <input type="text" id="taskAuftrag" placeholder="Kommission + Kunde...">
+                    </div>
+                    <div class="form-group">
+                        <label>Auftragsnummer (Auftrag):</label>
+                        <input type="text" id="taskAuftragsnummer" placeholder="z. B. 264380">
+                    </div>
+                    <div class="form-group">
+                        <label>Tür / Artikel / Beschreibung:</label>
+                        <input type="text" id="taskText" placeholder="Tür / Artikel / Bezeichnung...">
+                    </div>
+                    <div class="form-group" id="optLeiterAgenda">
+                        <label>Zuständiger Leiter:</label>
+                        <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
+                        <div id="vacationWarningAgenda" style="margin-top:5px; font-size:0.82rem;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Details:</label>
+                        <textarea id="taskDetails" rows="2" placeholder="Zusätzliche Details..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Antwort von Leiter:</label>
+                        <input type="text" id="taskAntwortLeiter" placeholder="Rückmeldung...">
+                    </div>
+                    <div class="form-group">
+                        <label>Problem:</label>
+                        <input type="text" id="taskProblem" placeholder="Beschriebenes Problem...">
+                    </div>
 
-                <div class="form-group">
-                    <label>Tür / Artikel / Beschreibung:</label>
-                    <input type="text" id="taskText" placeholder="Tür / Artikel / Bezeichnung...">
-                </div>
-
-                <button type="button" class="btn-toggle" onclick="toggleField('optLeiterAgenda')">
-                    <span>👷 Zuständiger Leiter auswählen</span> <span>▼</span>
-                </button>
-                <div id="optLeiterAgenda" class="optional-field form-group open">
-                    <label>Zuständiger Leiter:</label>
-                    <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
-                    <div id="vacationWarningAgenda" style="margin-top:5px; font-size:0.85rem;"></div>
-                </div>
-
-                <div class="form-group">
-                    <label>Details:</label>
-                    <textarea id="taskDetails" rows="2" placeholder="Zusätzliche Details..."></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>Antwort von Leiter:</label>
-                    <input type="text" id="taskAntwortLeiter" placeholder="Rückmeldung...">
-                </div>
-
-                <div class="form-group">
-                    <label>Problem:</label>
-                    <input type="text" id="taskProblem" placeholder="Beschriebenes Problem...">
-                </div>
-
-                <button type="button" class="btn-toggle" onclick="toggleField('optSketchAgenda')">
-                    <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
-                </button>
-                <div id="optSketchAgenda" class="optional-field form-group">
-                    <div class="sketch-container">
-                        <canvas id="canvasAgenda" class="sketch-canvas"></canvas>
-                        <div class="sketch-tools">
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'draw')">✏️ Freihand</button>
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'straight')">📏 Gerade Linie</button>
-                            <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasAgenda')">✨ Skizze begradigen</button>
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'erase')">🧹 Radieren</button>
-                            <button type="button" class="btn-danger" onclick="clearSketch('canvasAgenda')">🗑️ Leeren</button>
+                    <button type="button" class="btn-toggle" onclick="toggleField('optSketchAgenda')">
+                        <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
+                    </button>
+                    <div id="optSketchAgenda" class="optional-field form-group">
+                        <div class="sketch-container">
+                            <canvas id="canvasAgenda" class="sketch-canvas"></canvas>
+                            <div class="sketch-tools">
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'draw')">✏️ Freihand</button>
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'straight')">📏 Gerade Linie</button>
+                                <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasAgenda')">✨ Begradigen</button>
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasAgenda', 'erase')">🧹 Radieren</button>
+                                <button type="button" class="btn-danger" onclick="clearSketch('canvasAgenda')">🗑️ Leeren</button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="form-group photo-box" style="margin-top: 10px;">
-                    <label>📷 Foto für Auftrag / Kunde & Auftragsnummer:</label>
-                    <button type="button" class="btn-photo" onclick="triggerPhotoPicker('taskFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
-                    <input type="file" id="taskFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'new')">
-                    <div id="filePreview"></div>
-                    <div id="newDeletePhotoWrap" style="display:none;">
-                        <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('new')">🗑️ Foto löschen</button>
+                    <div class="form-group photo-box">
+                        <label>📷 Foto für Auftrag / Kunde & Auftragsnummer:</label>
+                        <button type="button" class="btn-photo" onclick="triggerPhotoPicker('taskFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
+                        <input type="file" id="taskFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'new')">
+                        <div id="filePreview"></div>
+                        <div id="newDeletePhotoWrap" style="display:none;">
+                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('new')">🗑️ Foto löschen</button>
+                        </div>
+                        <div id="newOcrStatus" style="font-size: 0.8rem; font-weight: 700; margin-top: 6px;"></div>
+                        <div id="newOcrRawText" class="ocr-raw-box"></div>
                     </div>
-                    <div id="newOcrStatus" style="font-size: 0.82rem; font-weight: bold; margin-top: 6px;"></div>
-                    <div id="newOcrRawText" class="ocr-raw-box"></div>
+
+                    <button class="btn" onclick="addAgendaTask()">Aufgabe Speichern</button>
                 </div>
 
-                <button class="btn" onclick="addAgendaTask()">Aufgabe Speichern</button>
-            </div>
-
-            <div class="card">
-                <div class="card-title">📋 Aufgaben-Übersicht</div>
-                <div class="sub-tabs">
-                    <button class="sub-tab-btn active" id="btnFilterAgendaOffen" onclick="setAgendaFilter('offen')">🔴 Offen</button>
-                    <button class="sub-tab-btn" id="btnFilterAgendaWartestand" onclick="setAgendaFilter('wartestand')">⏸️ Wartestand</button>
-                    <button class="sub-tab-btn" id="btnFilterAgendaErledigt" onclick="setAgendaFilter('erledigt')">🟢 Erledigt</button>
+                <div class="status-pills-bar">
+                    <button type="button" class="status-pill-btn active-offen" id="btnFilterAgendaOffen" onclick="setAgendaFilter('offen')">
+                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countAgendaOffen">0</span>)</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterAgendaWartestand" id="btnFilterAgendaWartestand" onclick="setAgendaFilter('wartestand')">
+                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countAgendaWartestand">0</span>)</span>
+                        <span class="status-pill-sub">bis Datum optional</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterAgendaErledigt" onclick="setAgendaFilter('erledigt')">
+                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countAgendaErledigt">0</span>)</span>
+                    </button>
                 </div>
+
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
                     <input type="text" id="agendaSearchInput" placeholder="Suche in Aufgaben..." oninput="renderTasks()">
@@ -578,86 +990,88 @@
         <!-- REKLAMATION & NEUBESTELLUNG -->
         <section id="sec-reklamation" class="view-section">
             <div class="card">
-                <div class="card-title">📦 Reklamation / Neubestellung erfassen</div>
-
-                <div class="form-group">
-                    <label>Art auswählen:</label>
-                    <select id="reklType">
-                        <option value="neubestellung">🆕 Neubestellung</option>
-                        <option value="reklamation">📦 Reklamation</option>
-                    </select>
+                <div class="card-header-row">
+                    <div class="card-title">📦 Reklamationen & Neubestellungen</div>
+                    <button type="button" class="btn-secondary" onclick="toggleField('newReklFormWrap')">+ Neu erfassen</button>
                 </div>
 
-                <div class="form-group">
-                    <label>Kunde / Projekt (Kommission + Kunde):</label>
-                    <input type="text" id="reklAuftrag" placeholder="Kommission + Kunde...">
-                </div>
+                <div id="newReklFormWrap" class="optional-field" style="border-top:1px solid #E2E8F0; padding-top:14px; margin-bottom:14px;">
+                    <div class="form-group">
+                        <label>Art auswählen:</label>
+                        <select id="reklType">
+                            <option value="neubestellung">🆕 Neubestellung</option>
+                            <option value="reklamation">📦 Reklamation</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kunde / Projekt (Kommission + Kunde):</label>
+                        <input type="text" id="reklAuftrag" placeholder="Kommission + Kunde...">
+                    </div>
+                    <div class="form-group">
+                        <label>Kommission / Auftragsnr. (Auftrag):</label>
+                        <input type="text" id="reklNummer" placeholder="z. B. 264380">
+                    </div>
+                    <div class="form-group">
+                        <label>Tür / Artikel / Bezeichnung:</label>
+                        <input type="text" id="reklTitel" placeholder="z. B. Porta A12 / Defektes Teil">
+                    </div>
+                    <div class="form-group" id="optLeiterRekl">
+                        <label>Zuständiger Leiter:</label>
+                        <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
+                        <div id="vacationWarningRekl" style="margin-top:5px; font-size:0.82rem;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Grund / Details (Motivo):</label>
+                        <textarea id="reklDetails" rows="3" placeholder="Mengen, Maße, Fehlerbeschreibung / Motivo..."></textarea>
+                    </div>
 
-                <div class="form-group">
-                    <label>Kommission / Auftragsnr. (Auftrag):</label>
-                    <input type="text" id="reklNummer" placeholder="z. B. 264380">
-                </div>
-
-                <div class="form-group">
-                    <label>Tür / Artikel / Bezeichnung:</label>
-                    <input type="text" id="reklTitel" placeholder="z. B. Porta A12 / Defektes Teil">
-                </div>
-
-                <button type="button" class="btn-toggle" onclick="toggleField('optLeiterRekl')">
-                    <span>👷 Zuständiger Leiter auswählen</span> <span>▼</span>
-                </button>
-                <div id="optLeiterRekl" class="optional-field form-group open">
-                    <label>Zuständiger Leiter:</label>
-                    <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
-                    <div id="vacationWarningRekl" style="margin-top:5px; font-size:0.85rem;"></div>
-                </div>
-
-                <div class="form-group">
-                    <label>Grund / Details (Motivo):</label>
-                    <textarea id="reklDetails" rows="3" placeholder="Mengen, Maße, Fehlerbeschreibung / Motivo..."></textarea>
-                </div>
-
-                <button type="button" class="btn-toggle" onclick="toggleField('optSketchRekl')">
-                    <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
-                </button>
-                <div id="optSketchRekl" class="optional-field form-group">
-                    <div class="sketch-container">
-                        <canvas id="canvasRekl" class="sketch-canvas"></canvas>
-                        <div class="sketch-tools">
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'draw')">✏️ Freihand</button>
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'straight')">📏 Gerade Linie</button>
-                            <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasRekl')">✨ Skizze begradigen</button>
-                            <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'erase')">🧹 Radieren</button>
-                            <button type="button" class="btn-danger" onclick="clearSketch('canvasRekl')">🗑️ Leeren</button>
+                    <button type="button" class="btn-toggle" onclick="toggleField('optSketchRekl')">
+                        <span>✏️ Handschriftliche Skizze / Zeichnung hinzufügen</span> <span>▼</span>
+                    </button>
+                    <div id="optSketchRekl" class="optional-field form-group">
+                        <div class="sketch-container">
+                            <canvas id="canvasRekl" class="sketch-canvas"></canvas>
+                            <div class="sketch-tools">
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'draw')">✏️ Freihand</button>
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'straight')">📏 Gerade Linie</button>
+                                <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasRekl')">✨ Begradigen</button>
+                                <button type="button" class="btn-secondary" onclick="setSketchMode('canvasRekl', 'erase')">🧹 Radieren</button>
+                                <button type="button" class="btn-danger" onclick="clearSketch('canvasRekl')">🗑️ Leeren</button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="form-group photo-box" style="margin-top: 10px;">
-                    <label>📷 Foto für Kunde/Kommission & Auftragsnummer:</label>
-                    <button type="button" class="btn-photo" onclick="triggerPhotoPicker('reklFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
-                    <input type="file" id="reklFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'rekl')">
-                    <div id="reklFilePreview"></div>
-                    <div id="reklDeletePhotoWrap" style="display:none;">
-                        <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('rekl')">🗑️ Foto löschen</button>
+                    <div class="form-group photo-box">
+                        <label>📷 Foto für Kunde/Kommission & Auftragsnummer:</label>
+                        <button type="button" class="btn-photo" onclick="triggerPhotoPicker('reklFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
+                        <input type="file" id="reklFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'rekl')">
+                        <div id="reklFilePreview"></div>
+                        <div id="reklDeletePhotoWrap" style="display:none;">
+                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('rekl')">🗑️ Foto löschen</button>
+                        </div>
+                        <div id="reklOcrStatus" style="font-size: 0.8rem; font-weight: 700; margin-top: 6px;"></div>
+                        <div id="reklOcrRawText" class="ocr-raw-box"></div>
                     </div>
-                    <div id="reklOcrStatus" style="font-size: 0.82rem; font-weight: bold; margin-top: 6px;"></div>
-                    <div id="reklOcrRawText" class="ocr-raw-box"></div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+                        <button class="btn" onclick="addReklamation(false)">📦 Speichern</button>
+                        <button class="btn-mail" onclick="sendReklamationDirectMail()">📧 Als Mail vorbereiten & öffnen</button>
+                    </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                    <button class="btn" onclick="addReklamation(false)">📦 Speichern</button>
-                    <button class="btn-mail" onclick="sendReklamationDirectMail()">📧 Als Mail vorbereiten & öffnen</button>
+                <div class="status-pills-bar">
+                    <button type="button" class="status-pill-btn active-offen" id="btnFilterReklOffen" onclick="setReklFilter('offen')">
+                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countReklOffen">0</span>)</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterReklWartestand" onclick="setReklFilter('wartestand')">
+                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countReklWartestand">0</span>)</span>
+                        <span class="status-pill-sub">bis Datum optional</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterReklErledigt" onclick="setReklFilter('erledigt')">
+                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countReklErledigt">0</span>)</span>
+                    </button>
                 </div>
-            </div>
 
-            <div class="card">
-                <div class="card-title">📦 Reklamationen & Neubestellungen Übersicht</div>
-                <div class="sub-tabs">
-                    <button class="sub-tab-btn active" id="btnFilterReklOffen" onclick="setReklFilter('offen')">🔴 Offen</button>
-                    <button class="sub-tab-btn" id="btnFilterReklWartestand" onclick="setReklFilter('wartestand')">⏸️ Wartestand</button>
-                    <button class="sub-tab-btn" id="btnFilterReklErledigt" onclick="setReklFilter('erledigt')">🟢 Erledigt</button>
-                </div>
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
                     <input type="text" id="reklSearchInput" placeholder="Suchen nach Kunde, Nr., Artikel, Leiter..." oninput="renderReklamationen()">
@@ -677,7 +1091,9 @@
         <!-- SOCCHER -->
         <section id="sec-soccher" class="view-section">
             <div class="card">
-                <div class="card-title">🪵 Soccher Bestellung & Archiv</div>
+                <div class="card-header-row">
+                    <div class="card-title">🪵 Soccher Bestellung & Archiv</div>
+                </div>
 
                 <div class="form-group">
                     <label>Kategorie:</label>
@@ -696,9 +1112,9 @@
                     </select>
                 </div>
 
-                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 10px; border: 1px solid #E2E8F0; margin-bottom: 14px;">
                     <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-                        <input type="checkbox" id="soccherHasClient" onchange="toggleClientInput()" style="width: 20px; height: 20px; cursor: pointer;" checked>
+                        <input type="checkbox" id="soccherHasClient" onchange="toggleClientInput()" style="width: 18px; height: 18px; cursor: pointer;" checked>
                         <label for="soccherHasClient" style="margin-bottom: 0; cursor: pointer;">Kunde / Kommission (Allgemein für Bestellung)</label>
                     </div>
                     <div class="form-group" id="clientInputGroup" style="margin-bottom: 0;">
@@ -707,16 +1123,14 @@
                     </div>
                 </div>
 
-                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 14px 0;">
-
-                <div style="font-weight: bold; color: var(--rubner-red); margin-bottom: 10px;" id="soccherItemHeading">Platte hinzufügen:</div>
+                <div style="font-weight: 800; color: var(--rubner-red); margin-bottom: 10px;" id="soccherItemHeading">Platte hinzufügen:</div>
 
                 <div class="form-group">
                     <label>Holzart (Legno):</label>
                     <div style="display: flex; gap: 6px;">
                         <select id="soccherWood" style="flex:1;"></select>
-                        <button class="btn-secondary" onclick="addCustomOption('soccher_woods', 'Neuen Holztyp eingeben:')" title="Hinzufügen">+ Neu</button>
-                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_woods')" title="Aktuelles Holz löschen">- Löschen</button>
+                        <button class="btn-secondary" onclick="addCustomOption('soccher_woods', 'Neuen Holztyp eingeben:')">+ Neu</button>
+                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_woods')">- Löschen</button>
                     </div>
                 </div>
 
@@ -725,8 +1139,8 @@
                         <label>Trägematerial (Träger):</label>
                         <div style="display: flex; gap: 6px;">
                             <select id="soccherMostreBase" style="flex:1;"></select>
-                            <button class="btn-secondary" onclick="addCustomOption('soccher_bases', 'Neues Trägematerial eingeben:')" title="Hinzufügen">+ Neu</button>
-                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_bases')" title="Aktuelles Trägematerial löschen">- Löschen</button>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_bases', 'Neues Trägematerial eingeben:')">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_bases')">- Löschen</button>
                         </div>
                     </div>
                 </div>
@@ -736,8 +1150,8 @@
                         <label>Plattentyp:</label>
                         <div style="display: flex; gap: 6px;">
                             <select id="soccherType" style="flex:1;"></select>
-                            <button class="btn-secondary" onclick="addCustomOption('soccher_types', 'Neuen Plattentyp eingeben:')" title="Hinzufügen">+ Neu</button>
-                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_types')" title="Aktuellen Plattentyp löschen">- Löschen</button>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_types', 'Neuen Plattentyp eingeben:')">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_types')">- Löschen</button>
                         </div>
                     </div>
                 </div>
@@ -746,13 +1160,13 @@
                     <label>Dicke:</label>
                     <div style="display: flex; gap: 6px;">
                         <select id="soccherThickness" style="flex:1;"></select>
-                        <button class="btn-secondary" onclick="addCustomOption('soccher_thicknesses', 'Neue Dicke eingeben:')" title="Hinzufügen">+ Neu</button>
-                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_thicknesses')" title="Aktuelle Dicke löschen">- Löschen</button>
+                        <button class="btn-secondary" onclick="addCustomOption('soccher_thicknesses', 'Neue Dicke eingeben:')">+ Neu</button>
+                        <button class="btn-danger" onclick="deleteCurrentOption('soccher_thicknesses')">- Löschen</button>
                     </div>
                 </div>
 
-                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
-                    <div style="font-weight: bold; font-size: 0.85rem; color: var(--rubner-gray); margin-bottom: 10px;">Menge, Maße & Liefertermin:</div>
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 10px; border: 1px solid #E2E8F0; margin-bottom: 14px;">
+                    <div style="font-weight: 700; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px;">Menge, Maße & Liefertermin:</div>
                     <div class="form-group">
                         <label>Stückzahl (Anzahl / Pezzi):</label>
                         <input type="text" id="soccherStueckVal" placeholder="z.B. 45 pz.">
@@ -771,20 +1185,20 @@
                     </div>
                 </div>
 
-                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 10px; border: 1px solid #E2E8F0; margin-bottom: 14px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Kunde / Kommission für dieses spezifische Element (optional):</label>
                         <input type="text" id="soccherItemClient" placeholder="Nur wenn abweichend vom Gesamtauftrag...">
                     </div>
                 </div>
 
-                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 10px; border: 1px solid #E2E8F0; margin-bottom: 14px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Zusatzinfo / Typ (z.B. T zarge spezial, G-Zarge):</label>
                         <div style="display: flex; gap: 6px; margin-top: 6px;">
                             <select id="soccherCustomNoteSelect" style="flex:1;" onchange="document.getElementById('soccherCustomNote').value = this.value;"></select>
-                            <button class="btn-secondary" onclick="addCustomOption('soccher_notes', 'Neuen Typ / Zusatzinfo eingeben:')" title="Hinzufügen">+ Neu</button>
-                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_notes')" title="Aktuellen Typ löschen">- Löschen</button>
+                            <button class="btn-secondary" onclick="addCustomOption('soccher_notes', 'Neuen Typ / Zusatzinfo eingeben:')">+ Neu</button>
+                            <button class="btn-danger" onclick="deleteCurrentOption('soccher_notes')">- Löschen</button>
                         </div>
                         <input type="text" id="soccherCustomNote" placeholder="Oder manuell eintragen..." style="margin-top: 8px;">
                     </div>
@@ -795,10 +1209,10 @@
                     <input type="text" id="soccherDetails" placeholder="z.B. zusätzliche Notizen...">
                 </div>
 
-                <button class="btn-secondary" style="width:100%; margin-bottom: 15px; background-color: #E2E8F0;" onclick="addSoccherItemToCart()">➕ Weiteres Element zur Bestellung hinzufügen</button>
+                <button class="btn-secondary" style="width:100%; margin-bottom: 15px;" onclick="addSoccherItemToCart()">➕ Weiteres Element zur Bestellung hinzufügen</button>
 
-                <div style="font-weight: bold; margin-bottom: 8px;">Aktuelle Elemente in dieser Bestellung:</div>
-                <div id="soccherCartList" style="background: rgba(248,250,252,0.92); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 15px; min-height: 50px; font-size: 0.9rem;">
+                <div style="font-weight: 700; margin-bottom: 8px; font-size:0.88rem;">Aktuelle Elemente in dieser Bestellung:</div>
+                <div id="soccherCartList" style="background: rgba(248,250,252,0.92); border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; margin-bottom: 15px; min-height: 50px; font-size: 0.88rem;">
                     <span style="color: var(--text-muted);">Noch keine Elemente hinzugefügt.</span>
                 </div>
 
@@ -807,9 +1221,7 @@
                     <button class="btn-mail" onclick="sendSoccherMail()">📧 Bestellung als Mail senden</button>
                 </div>
 
-                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 20px 0;">
-
-                <div class="card-title" style="font-size: 1rem;">📂 Gespeicherte Soccher-Bestellungen</div>
+                <div class="card-title" style="font-size: 0.98rem; margin-bottom:10px;">📂 Gespeicherte Soccher-Bestellungen</div>
                 <div id="savedSoccherOrdersList"></div>
             </div>
         </section>
@@ -817,25 +1229,31 @@
         <!-- LEITER -->
         <section id="sec-leiter" class="view-section">
             <div class="card">
-                <div class="card-title">
-                    <span>👷 Leiter-Übersicht</span>
-                    <button class="btn btn-secondary" onclick="promptAddLeiter()">+ Neu</button>
+                <div class="card-header-row">
+                    <div class="card-title">👷 Leiter-Übersicht</div>
+                    <button class="btn-secondary" onclick="promptAddLeiter()">+ Neu</button>
                 </div>
                 <div class="leiter-grid" id="leiterGrid"></div>
             </div>
 
             <div class="card" id="leiterDetailCard" style="display:none;">
-                <div class="card-title">
-                    <span id="selectedLeiterTitle">Aufgaben</span>
-                    <button class="btn btn-secondary" onclick="closeLeiterDetail()">Schließen</button>
+                <div class="card-header-row">
+                    <div class="card-title" id="selectedLeiterTitle">Aufgaben</div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-secondary" onclick="openVacationModal(currentSelectedLeiter)">🏖️ Urlaub</button>
+                        <button class="btn-secondary" onclick="closeLeiterDetail()">Schließen</button>
+                    </div>
                 </div>
-                <div style="margin-bottom: 12px;">
-                    <button class="btn btn-secondary" onclick="openVacationModal(currentSelectedLeiter)">🏖️ Urlaub & Zeiten eingeben</button>
-                </div>
-                <div class="sub-tabs">
-                    <button class="sub-tab-btn active" id="btnFilterLeiterOffen" onclick="setLeiterFilter('offen')">🔴 Offen</button>
-                    <button class="sub-tab-btn" id="btnFilterLeiterWartestand" onclick="setLeiterFilter('wartestand')">⏸️ Wartestand</button>
-                    <button class="sub-tab-btn" id="btnFilterLeiterErledigt" onclick="setLeiterFilter('erledigt')">🟢 Erledigt</button>
+                <div class="status-pills-bar">
+                    <button type="button" class="status-pill-btn active-offen" id="btnFilterLeiterOffen" onclick="setLeiterFilter('offen')">
+                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countLeiterOffen">0</span>)</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterLeiterWartestand" onclick="setLeiterFilter('wartestand')">
+                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countLeiterWartestand">0</span>)</span>
+                    </button>
+                    <button type="button" class="status-pill-btn" id="btnFilterLeiterErledigt" onclick="setLeiterFilter('erledigt')">
+                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countLeiterErledigt">0</span>)</span>
+                    </button>
                 </div>
                 <div class="sort-box">
                     <label>Sortieren nach:</label>
@@ -852,7 +1270,9 @@
         <!-- MAIL VORLAGEN & ARCHIV -->
         <section id="sec-mail" class="view-section">
             <div class="card">
-                <div class="card-title">✉️ Mail-Vorlagen & Editor</div>
+                <div class="card-header-row">
+                    <div class="card-title">✉️ Mail-Vorlagen & Editor</div>
+                </div>
                 
                 <div class="form-group">
                     <label>Vorlage auswählen:</label>
@@ -869,7 +1289,7 @@
 
                 <div class="form-group">
                     <label>Nachrichtentext:</label>
-                    <textarea id="mailBody" rows="8" placeholder="Nachricht..." style="width:100%; padding:11px; border:1px solid var(--border-color); border-radius:8px; font-size:0.95rem;"></textarea>
+                    <textarea id="mailBody" rows="8" placeholder="Nachricht..."></textarea>
                 </div>
 
                 <div class="form-group">
@@ -878,24 +1298,24 @@
                     <div id="mailFilePreview"></div>
                 </div>
 
-                <div style="display: flex; gap: 10px; flex-direction: column; margin-bottom: 15px;">
+                <div style="display: flex; gap: 8px; flex-direction: column; margin-bottom: 15px;">
                     <button class="btn" onclick="copyMailText()">📋 Text kopieren & im Archiv speichern</button>
-                    <a id="mailtoLink" class="btn-mail" style="text-align:center;" href="#" target="_blank" onclick="archiveCurrentMail()">📧 In Mail-App öffnen & speichern</a>
+                    <a id="mailtoLink" class="btn-mail" href="#" target="_blank" onclick="archiveCurrentMail()">📧 In Mail-App öffnen & speichern</a>
                 </div>
 
-                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 15px 0;">
-
-                <div style="background: var(--rubner-light-red); padding: 12px; border-radius: 8px; border: 1px dashed var(--rubner-red);">
-                    <div style="font-weight: bold; font-size: 0.9rem; color: var(--rubner-red); margin-bottom: 8px;">💾 Aktuellen Text als neue Vorlage speichern:</div>
+                <div style="background: #FEF2F2; padding: 12px; border-radius: 10px; border: 1px dashed var(--rubner-red);">
+                    <div style="font-weight: 700; font-size: 0.85rem; color: var(--rubner-red); margin-bottom: 8px;">💾 Aktuellen Text als neue Vorlage speichern:</div>
                     <div style="display: flex; gap: 8px;">
-                        <input type="text" id="newTemplateName" placeholder="Vorlagen-Name (z. B. Lieferant X)..." style="flex: 1;">
+                        <input type="text" id="newTemplateName" placeholder="Vorlagen-Name..." style="flex: 1;">
                         <button class="btn-secondary" onclick="saveAsNewTemplate()">Speichern</button>
                     </div>
                 </div>
             </div>
 
             <div class="card">
-                <div class="card-title">🔍 E-Mail Archiv & Suche (Platten, Neubestellungen, etc.)</div>
+                <div class="card-header-row">
+                    <div class="card-title">🔍 E-Mail Archiv</div>
+                </div>
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
                     <input type="text" id="mailSearchInput" placeholder="Suche in E-Mails (Wort, Nummer, Kunde)..." oninput="renderMailArchive()">
@@ -906,10 +1326,40 @@
     </main>
 
     <!-- MODALS -->
+    <div id="newBookModal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="card-header-row">
+                <div class="card-title">📖 Neuer Eintrag im Buch</div>
+                <button class="btn-secondary" onclick="closeNewBookEntryModal()">X</button>
+            </div>
+            <div class="form-group">
+                <label>Rubrik:</label>
+                <select id="bookEntryCategory">
+                    <option value="Allgemein">📝 Allgemein</option>
+                    <option value="Info">ℹ️ Info</option>
+                    <option value="Betrieb / Werkstatt">🏭 Betrieb / Werkstatt</option>
+                    <option value="Erinnerung">⏰ Erinnerung</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Uhrzeit (optional):</label>
+                <input type="time" id="bookEntryTime">
+            </div>
+            <div class="form-group">
+                <label>Notiz / Eintrag für <span id="modalBookDateLabel">-</span>:</label>
+                <textarea id="bookEntryText" rows="4" placeholder="Allgemeine Notiz, Info oder Erinnerung eintragen..."></textarea>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn" onclick="addBookEntry()">Speichern</button>
+                <button type="button" class="btn-secondary" onclick="closeNewBookEntryModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
     <div id="waitModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
-            <div class="card-title">
-                <span>⏸️ In Wartestand setzen</span>
+            <div class="card-header-row">
+                <div class="card-title">⏸️ In Wartestand setzen</div>
                 <button class="btn-secondary" onclick="closeWaitModal()">X</button>
             </div>
             <input type="hidden" id="waitTaskId">
@@ -941,14 +1391,14 @@
 
     <div id="dayEventModal" class="modal">
         <div class="modal-content">
-            <div class="card-title">
-                <span id="dayModalTitle">🗓️ Einträge für Datum</span>
+            <div class="card-header-row">
+                <div class="card-title" id="dayModalTitle">🗓️ Einträge für Datum</div>
                 <button class="btn-secondary" onclick="closeDayEventModal()">X</button>
             </div>
             <input type="hidden" id="selectedCalDate">
             <div id="dayEventsList" style="margin-bottom: 15px; max-height: 220px; overflow-y: auto;"></div>
-            <div style="background: #F1F5F9; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
-                <div style="font-weight: bold; font-size: 0.85rem; color: var(--rubner-gray); margin-bottom: 8px;">+ Neuen Eintrag hinzufügen:</div>
+            <div style="background: #F1F5F9; padding: 12px; border-radius: 10px; border: 1px solid #E2E8F0;">
+                <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px;">+ Neuen Eintrag hinzufügen:</div>
                 <div class="form-group"><input type="text" id="calEventText" placeholder="Beschreibung..."></div>
                 <div class="form-group" style="margin-bottom: 10px;">
                     <select id="calEventLeiter"><option value="">- Kein Leiter / Allgemein -</option></select>
@@ -965,8 +1415,8 @@
 
     <div id="vacationModal" class="modal">
         <div class="modal-content">
-            <div class="card-title">
-                <span id="vacationModalTitle">🏖️ Urlaub verwalten</span>
+            <div class="card-header-row">
+                <div class="card-title" id="vacationModalTitle">🏖️ Urlaub verwalten</div>
                 <button class="btn-secondary" onclick="closeVacationModal()">X</button>
             </div>
             <input type="hidden" id="vacationLeiterName">
@@ -983,8 +1433,8 @@
 
     <div id="editModal" class="modal">
         <div class="modal-content">
-            <div class="card-title">
-                <span>✏️ Bearbeiten</span>
+            <div class="card-header-row">
+                <div class="card-title">✏️ Bearbeiten</div>
                 <button class="btn-secondary" onclick="closeEditModal()">X</button>
             </div>
             <input type="hidden" id="editTaskId">
@@ -1014,7 +1464,7 @@
                     <div class="sketch-tools">
                         <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'draw')">✏️ Freihand</button>
                         <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'straight')">📏 Gerade Linie</button>
-                        <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasEdit')">✨ Skizze begradigen</button>
+                        <button type="button" class="btn-secondary" onclick="autoStraightenSketch('canvasEdit')">✨ Begradigen</button>
                         <button type="button" class="btn-secondary" onclick="setSketchMode('canvasEdit', 'erase')">🧹 Radieren</button>
                         <button type="button" class="btn-danger" onclick="clearSketch('canvasEdit')">🗑️ Leeren</button>
                     </div>
@@ -1030,8 +1480,8 @@
 
     <div id="soccherEditModal" class="modal">
         <div class="modal-content">
-            <div class="card-title">
-                <span>🪵 Soccher Bestellung bearbeiten</span>
+            <div class="card-header-row">
+                <div class="card-title">🪵 Soccher Bestellung bearbeiten</div>
                 <button class="btn-secondary" onclick="closeSoccherEditModal()">X</button>
             </div>
             <input type="hidden" id="editSoccherId">
@@ -1046,7 +1496,7 @@
             </div>
             <div class="form-group">
                 <label>Details / Elemente (JSON/Text):</label>
-                <textarea id="editSoccherContent" rows="5" style="width:100%; padding:11px; border:1px solid var(--border-color); border-radius:8px; font-size:0.95rem;"></textarea>
+                <textarea id="editSoccherContent" rows="5"></textarea>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 15px;">
                 <button class="btn" onclick="saveSoccherEdit()">Änderungen speichern</button>
@@ -1055,16 +1505,37 @@
         </div>
     </div>
 
-    <!-- MOBILE NAVIGATION -->
-    <div class="mobile-nav">
-        <button class="mobile-nav-btn active" id="btn-start" onclick="switchTab('start')"><span>🏠</span>Start</button>
-        <button class="mobile-nav-btn" id="btn-buch" onclick="switchTab('buch')"><span>📖</span>Buch</button>
-        <button class="mobile-nav-btn" id="btn-agenda" onclick="switchTab('agenda')"><span>📅</span>Agenda</button>
-        <button class="mobile-nav-btn" id="btn-reklamation" onclick="switchTab('reklamation')"><span>📦</span>Reklamation</button>
-        <button class="mobile-nav-btn" id="btn-soccher" onclick="switchTab('soccher')"><span>🪵</span>Soccher</button>
-        <button class="mobile-nav-btn" id="btn-leiter" onclick="switchTab('leiter')"><span>👷</span>Leiter</button>
-        <button class="mobile-nav-btn" id="btn-mail" onclick="switchTab('mail')"><span>✉️</span>Mail</button>
-    </div>
+    <!-- BOTTOM NAVIGATION MIT SVG ICONS -->
+    <nav class="mobile-nav">
+        <button class="mobile-nav-btn active" id="btn-start" onclick="switchTab('start')">
+            <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            Start
+        </button>
+        <button class="mobile-nav-btn" id="btn-buch" onclick="switchTab('buch')">
+            <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Buch
+        </button>
+        <button class="mobile-nav-btn" id="btn-agenda" onclick="switchTab('agenda')">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+            Agenda
+        </button>
+        <button class="mobile-nav-btn" id="btn-reklamation" onclick="switchTab('reklamation')">
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>
+            Reklamation
+        </button>
+        <button class="mobile-nav-btn" id="btn-soccher" onclick="switchTab('soccher')">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="5" rx="1"/><rect x="3" y="14" width="18" height="5" rx="1"/></svg>
+            Soccher
+        </button>
+        <button class="mobile-nav-btn" id="btn-leiter" onclick="switchTab('leiter')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+            Leiter
+        </button>
+        <button class="mobile-nav-btn" id="btn-mail" onclick="switchTab('mail')">
+            <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            Mail
+        </button>
+    </nav>
 
     <script>
         const DEFAULT_LEITER = ["Daniel", "Richard", "Fabian", "Patrick", "Florian", "Robert", "Roland", "Markus", "Georg", "Stefan Putzer", "Karin", "Stefan Dorfmann"];
@@ -1194,9 +1665,10 @@
 
         function formatLongDateDe(isoStr) {
             const d = parseIsoDateLocal(isoStr);
-            const weekdays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-            const months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-            return `${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
+            const weekdays = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+            const months = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+            const prefix = isoStr === getTodayIsoDate() ? 'Heute · ' : '';
+            return `${prefix}${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
         }
 
         function mergeLeiterLists(remoteList) {
@@ -1238,6 +1710,7 @@
         let tasks = [];
         let generalJournal = JSON.parse(localStorage.getItem('rubner_general_journal_' + currentUserCode)) || {};
         let activeBookDate = getTodayIsoDate();
+        let activeBookCategoryFilter = 'ALL';
         let soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
         let mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
         let customTemplates = JSON.parse(localStorage.getItem('rubner_custom_templates')) || {};
@@ -1260,7 +1733,7 @@
         let mailFileName = "";
         let currentCalDate = new Date();
 
-        // --- ALLGEMEIN-BUCH (OHNE AUFTRAGSBEZUG) ---
+        // --- ALLGEMEIN-BUCH ---
         function normalizeJournalMap(rawJournal) {
             if (!rawJournal || typeof rawJournal !== "object") return {};
             const result = {};
@@ -1273,6 +1746,23 @@
                 }
             });
             return result;
+        }
+
+        function openNewBookEntryModal() {
+            document.getElementById('modalBookDateLabel').innerText = formatDateDe(activeBookDate);
+            document.getElementById('newBookModal').style.display = 'block';
+            setTimeout(() => document.getElementById('bookEntryText').focus(), 50);
+        }
+
+        function closeNewBookEntryModal() {
+            document.getElementById('newBookModal').style.display = 'none';
+        }
+
+        function setBookCategoryFilter(cat, btnEl) {
+            activeBookCategoryFilter = cat;
+            document.querySelectorAll('#bookCatFilterStrip .cat-pill').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderGeneralBook();
         }
 
         function setBookDate(isoStr) {
@@ -1316,6 +1806,7 @@
 
             textEl.value = '';
             if (timeEl) timeEl.value = '';
+            closeNewBookEntryModal();
 
             persistLocally({ forceFullCloudWrite: true });
             renderGeneralBook();
@@ -1367,29 +1858,48 @@
             heading.innerText = formatLongDateDe(activeBookDate);
             kwBadge.innerText = `KW ${getWeekNumber(parseIsoDateLocal(activeBookDate))}`;
 
-            const dayEntries = Array.isArray(generalJournal[activeBookDate]) ? [...generalJournal[activeBookDate]] : [];
+            const rawDayEntries = Array.isArray(generalJournal[activeBookDate]) ? [...generalJournal[activeBookDate]] : [];
+            document.getElementById('bookCountAll').innerText = rawDayEntries.length;
+            document.getElementById('bookCountInfo').innerText = rawDayEntries.filter(x => x.category === 'Info').length;
+            document.getElementById('bookCountBetrieb').innerText = rawDayEntries.filter(x => x.category === 'Betrieb / Werkstatt').length;
+            document.getElementById('bookCountErinnerung').innerText = rawDayEntries.filter(x => x.category === 'Erinnerung').length;
+            document.getElementById('bookCountAllgemein').innerText = rawDayEntries.filter(x => (x.category || 'Allgemein') === 'Allgemein').length;
+
+            let dayEntries = activeBookCategoryFilter === 'ALL'
+                ? rawDayEntries
+                : rawDayEntries.filter(x => (x.category || 'Allgemein') === activeBookCategoryFilter);
+
             dayEntries.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
 
             if (dayEntries.length === 0) {
-                listEl.innerHTML = `<div style="color:var(--text-muted); font-size:0.88rem; padding:12px; background:#F8FAFC; border-radius:8px; border:1px dashed #CBD5E1;">Für diesen Tag sind noch keine allgemeinen Einträge vorhanden.</div>`;
+                listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted); font-size:0.88rem;">Für diesen Tag / diese Rubrik sind keine Einträge vorhanden.</div>`;
             } else {
-                listEl.innerHTML = dayEntries.map(item => `
-                    <div class="book-entry-row ${item.done ? 'done-entry' : ''}">
-                        <div style="flex:1;">
-                            <div style="margin-bottom:4px;">
-                                <span class="book-tag">${item.category || 'Allgemein'}</span>
-                                ${item.time ? `<strong style="font-size:0.82rem; color:var(--text-dark);">🕒 ${item.time}</strong>` : ''}
+                listEl.innerHTML = dayEntries.map(item => {
+                    const cat = item.category || 'Allgemein';
+                    let catClass = '';
+                    let catIcon = '📝';
+                    if (cat === 'Betrieb / Werkstatt') { catClass = 'cat-betrieb'; catIcon = '🏭'; }
+                    else if (cat === 'Erinnerung') { catClass = 'cat-erinnerung'; catIcon = '⏰'; }
+                    else if (cat === 'Info') { catClass = 'cat-info'; catIcon = 'ℹ️'; }
+
+                    return `
+                        <div class="book-note-card ${catClass} ${item.done ? 'is-done' : ''}">
+                            <div class="book-note-header">
+                                <span class="book-cat-badge">${catIcon} ${cat}</span>
+                                ${item.time ? `<span class="book-time-label">🕒 ${item.time}</span>` : ''}
                             </div>
-                            <div style="font-size:0.92rem; line-height:1.45; white-space:pre-wrap; text-decoration:${item.done ? 'line-through' : 'none'};">${item.text}</div>
-                            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Erstellt: ${item.createdAt || '-'}${item.updatedAt ? ' · Geändert: ' + item.updatedAt : ''}</div>
+                            <div class="book-note-body" style="text-decoration:${item.done ? 'line-through' : 'none'};">${item.text}</div>
+                            <div class="book-note-footer">
+                                <span class="task-card-date">${item.createdAt || ''}</span>
+                                <div class="task-card-actions">
+                                    <button type="button" class="icon-btn" onclick="editBookEntry('${activeBookDate}', '${item.id}')" title="Bearbeiten">✏️</button>
+                                    <button type="button" class="icon-btn ${item.done ? 'done-btn' : ''}" onclick="toggleBookEntryDone('${activeBookDate}', '${item.id}')" title="Erledigt">${item.done ? '✓' : '🔖'}</button>
+                                    <button type="button" class="icon-btn" onclick="deleteBookEntry('${activeBookDate}', '${item.id}')" title="Löschen">🗑️</button>
+                                </div>
+                            </div>
                         </div>
-                        <div style="display:flex; gap:5px; flex-shrink:0;">
-                            <button type="button" class="btn-secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleBookEntryDone('${activeBookDate}', '${item.id}')" title="Erledigt umschalten">${item.done ? '✓' : '○'}</button>
-                            <button type="button" class="btn-secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="editBookEntry('${activeBookDate}', '${item.id}')" title="Bearbeiten">✏️</button>
-                            <button type="button" class="btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteBookEntry('${activeBookDate}', '${item.id}')" title="Löschen">🗑️</button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
 
             const recordedDates = Object.keys(generalJournal)
@@ -1402,12 +1912,12 @@
                 datesEl.innerHTML = recordedDates.map(d => {
                     const count = generalJournal[d].length;
                     const isActive = d === activeBookDate;
-                    return `<button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.76rem; ${isActive ? 'background:var(--rubner-red); color:#FFF; border-color:var(--rubner-red);' : 'background:#FFF;'}" onclick="setBookDate('${d}')">${formatDateDe(d)} (${count})</button>`;
+                    return `<button type="button" class="cat-pill ${isActive ? 'active' : ''}" onclick="setBookDate('${d}')">${formatDateDe(d)} (${count})</button>`;
                 }).join('');
             }
         }
 
-        // --- FOTO AUFNEHMEN, LÖSCHEN & NUR KOMMISSION + KUNDE SOWIE AUFTRAGSNUMMER AUSFÜLLEN ---
+        // --- FOTO & OCR ---
         function triggerPhotoPicker(inputId) {
             const input = document.getElementById(inputId);
             if (input) {
@@ -1459,27 +1969,19 @@
 
         function extractAuftragsnummer(ocrText) {
             const lines = ocrText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i];
                 const nextLine = lines[i + 1] || '';
-
                 if (/\bauftrag\b/i.test(line) && !/auftragsliste|auftragsnr|auftragsnummer/i.test(line)) {
                     const sameLineMatch = line.match(/\bauftrag\b\s*[:#\-]?\s*(\d{5,8})\b/i);
-                    if (sameLineMatch && sameLineMatch[1]) {
-                        return sameLineMatch[1];
-                    }
+                    if (sameLineMatch && sameLineMatch[1]) return sameLineMatch[1];
                     const nextLineMatch = nextLine.match(/\b(\d{5,8})\b/);
-                    if (nextLineMatch && nextLineMatch[1]) {
-                        return nextLineMatch[1];
-                    }
+                    if (nextLineMatch && nextLineMatch[1]) return nextLineMatch[1];
                 }
             }
-
             const linesWithoutDebNr = lines
                 .filter(l => !/\b(?:debnr|deb\.?\s*nr\.?|tel|mobile|sachb|verk[aä]ufer|nr\.?\s*0?\d\b)/i.test(l))
                 .join('\n');
-
             const sixDigitOrder = linesWithoutDebNr.match(/\b(2\d{5})\b/) || linesWithoutDebNr.match(/\b(\d{6,8})\b/);
             return sixDigitOrder ? sixDigitOrder[1] : '';
         }
@@ -1488,48 +1990,23 @@
             const lines = ocrText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             let kommission = '';
             let kunde = '';
-
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i];
                 const nextLine = lines[i + 1] || '';
-
                 if (!kommission) {
                     const m = line.match(/\b(?:kommission|komm\.?|commissione)\b\s*[:#\-]?\s*(.+)$/i);
-                    if (m && m[1]) {
-                        kommission = sanitizeOrderAndCustomerField(m[1]);
-                    } else if (/^\s*kommission\s*$/i.test(line) && nextLine) {
-                        kommission = sanitizeOrderAndCustomerField(nextLine);
-                    }
+                    if (m && m[1]) kommission = sanitizeOrderAndCustomerField(m[1]);
+                    else if (/^\s*kommission\s*$/i.test(line) && nextLine) kommission = sanitizeOrderAndCustomerField(nextLine);
                 }
-
                 if (!kunde) {
                     const m = line.match(/\b(?:kunde|cliente)\b\s*[:#\-]?\s*(.+)$/i);
-                    if (m && m[1]) {
-                        kunde = sanitizeOrderAndCustomerField(m[1]);
-                    } else if (/^\s*kunde\s*$/i.test(line) && nextLine) {
-                        kunde = sanitizeOrderAndCustomerField(nextLine);
-                    }
+                    if (m && m[1]) kunde = sanitizeOrderAndCustomerField(m[1]);
+                    else if (/^\s*kunde\s*$/i.test(line) && nextLine) kunde = sanitizeOrderAndCustomerField(nextLine);
                 }
             }
-
-            if (!kommission) {
-                const bvLine = lines.find(l => /\bbv\s+am\s+stadtgarten\b/i.test(l));
-                if (bvLine) {
-                    kommission = sanitizeOrderAndCustomerField(bvLine.replace(/^\s*(?:kommission|komm\.?)\s*[:#\-]?\s*/i, ''));
-                }
-            }
-
-            if (!kunde) {
-                const gmbhLine = lines.find(l => /\bgarden\s*gmbh\b/i.test(l));
-                if (gmbhLine) {
-                    kunde = sanitizeOrderAndCustomerField(gmbhLine.replace(/^\s*(?:kunde|cliente)\s*[:#\-]?\s*/i, ''));
-                }
-            }
-
             const parts = [];
             if (kommission) parts.push(kommission);
             if (kunde && kunde.toLowerCase() !== kommission.toLowerCase()) parts.push(kunde);
-
             return sanitizeOrderAndCustomerField(parts.join(' - '));
         }
 
@@ -1568,13 +2045,7 @@
             ctx.save();
             ctx.translate(canvas.width / 2, canvas.height / 2);
             ctx.rotate(rad);
-            ctx.drawImage(
-                img,
-                -(img.width * scale) / 2,
-                -(img.height * scale) / 2,
-                img.width * scale,
-                img.height * scale
-            );
+            ctx.drawImage(img, -(img.width * scale) / 2, -(img.height * scale) / 2, img.width * scale, img.height * scale);
             ctx.restore();
             return canvas.toDataURL('image/jpeg', 0.88);
         }
@@ -1585,19 +2056,10 @@
             const statusEl = statusId ? document.getElementById(statusId) : null;
             const rawBox = rawBoxId ? document.getElementById(rawBoxId) : null;
 
-            if (!savedDataUrl) return;
-            if (!window.Tesseract || typeof window.Tesseract.recognize !== 'function') {
-                if (statusEl) {
-                    statusEl.innerText = "ℹ️ Foto eingefügt. Texterkennung nicht verfügbar – bitte Auftrag & Nummer oben eintragen.";
-                }
-                return;
-            }
+            if (!savedDataUrl || !window.Tesseract || typeof window.Tesseract.recognize !== 'function') return;
 
-            if (statusEl) statusEl.innerText = "🔎 Foto wird auf Kommission, Kunde & Auftragsnummer geprüft ...";
-            if (rawBox) {
-                rawBox.style.display = 'block';
-                rawBox.innerText = "Texterkennung läuft...";
-            }
+            if (statusEl) statusEl.innerText = "🔎 Foto wird geprüft ...";
+            if (rawBox) { rawBox.style.display = 'block'; rawBox.innerText = "Texterkennung läuft..."; }
 
             const candidates = imgElement
                 ? [createRotatedDataUrl(imgElement, 270), savedDataUrl, createRotatedDataUrl(imgElement, 90)]
@@ -1605,25 +2067,21 @@
 
             const tryCandidate = (idx) => {
                 if (idx >= candidates.length) {
-                    if (statusEl) statusEl.innerText = "ℹ️ Foto eingefügt. Bitte Auftrag & Nummer oben prüfen.";
+                    if (statusEl) statusEl.innerText = "ℹ️ Foto eingefügt.";
                     if (rawBox) rawBox.style.display = 'none';
                     return;
                 }
-
                 window.Tesseract.recognize(candidates[idx], 'deu+ita')
                     .then(({ data }) => {
                         const rawText = (data && data.text ? data.text : '').trim();
                         const parsed = parseAuftragslisteText(rawText);
-
                         if ((parsed.auftragKunde && parsed.auftragsnummer) || idx === candidates.length - 1) {
                             applyParsedOrderToForm(parsed, mode);
                             if (rawBox) rawBox.innerText = rawText || "(Kein lesbarer Text erkannt)";
                             if (statusEl) {
-                                if (parsed.auftragKunde || parsed.auftragsnummer) {
-                                    statusEl.innerText = `✅ Eingefüllt: ${parsed.auftragKunde ? 'Auftrag/Kunde: ' + parsed.auftragKunde : ''} ${parsed.auftragsnummer ? '| Auftragsnr.: ' + parsed.auftragsnummer : ''}`;
-                                } else {
-                                    statusEl.innerText = "⚠️ Auftrag/Nummer nicht sicher erkannt – bitte oben direkt eintragen.";
-                                }
+                                statusEl.innerText = (parsed.auftragKunde || parsed.auftragsnummer)
+                                    ? `✅ Eingefüllt: ${parsed.auftragKunde || ''} ${parsed.auftragsnummer ? '| Nr.: ' + parsed.auftragsnummer : ''}`
+                                    : "⚠️ Bitte Auftrag/Nummer oben direkt eintragen.";
                             }
                         } else {
                             tryCandidate(idx + 1);
@@ -1631,14 +2089,13 @@
                     })
                     .catch(() => {
                         if (idx === candidates.length - 1) {
-                            if (statusEl) statusEl.innerText = "ℹ️ Foto eingefügt. Texterkennung fehlgeschlagen – bitte oben eintragen.";
+                            if (statusEl) statusEl.innerText = "ℹ️ Foto eingefügt.";
                             if (rawBox) rawBox.style.display = 'none';
                         } else {
                             tryCandidate(idx + 1);
                         }
                     });
             };
-
             tryCandidate(0);
         }
 
@@ -1671,18 +2128,11 @@
             if (!window.FB_db || !task || !task.id || isApplyingRemoteData) return Promise.resolve();
             const copy = { ...task };
             delete copy.id;
-            pendingLocalTaskUpdates[task.id] = {
-                task: copy,
-                expiresAt: Date.now() + 2500
-            };
+            pendingLocalTaskUpdates[task.id] = { task: copy, expiresAt: Date.now() + 2500 };
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + task.id);
             const writeFn = window.FB_update || window.FB_set;
             return writeFn(taskRef, copy)
-                .then(() => {
-                    if (pendingLocalTaskUpdates[task.id]) {
-                        pendingLocalTaskUpdates[task.id].expiresAt = Date.now() + 800;
-                    }
-                })
+                .then(() => { if (pendingLocalTaskUpdates[task.id]) pendingLocalTaskUpdates[task.id].expiresAt = Date.now() + 800; })
                 .catch(err => console.log("Task sync error:", err));
         }
 
@@ -1692,27 +2142,17 @@
             if (existing) {
                 const copy = { ...existing, ...fields };
                 delete copy.id;
-                pendingLocalTaskUpdates[taskId] = {
-                    task: copy,
-                    expiresAt: Date.now() + 2500
-                };
+                pendingLocalTaskUpdates[taskId] = { task: copy, expiresAt: Date.now() + 2500 };
             }
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
             return window.FB_update(taskRef, fields)
-                .then(() => {
-                    if (pendingLocalTaskUpdates[taskId]) {
-                        pendingLocalTaskUpdates[taskId].expiresAt = Date.now() + 800;
-                    }
-                })
+                .then(() => { if (pendingLocalTaskUpdates[taskId]) pendingLocalTaskUpdates[taskId].expiresAt = Date.now() + 800; })
                 .catch(err => console.log("Task patch error:", err));
         }
 
         function deleteSingleTaskFromCloud(taskId) {
             if (!window.FB_db || !taskId || isApplyingRemoteData) return Promise.resolve();
-            pendingLocalTaskUpdates[taskId] = {
-                deleted: true,
-                expiresAt: Date.now() + 2500
-            };
+            pendingLocalTaskUpdates[taskId] = { deleted: true, expiresAt: Date.now() + 2500 };
             const taskRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode + '/tasks/' + taskId);
             return window.FB_remove(taskRef).catch(err => console.log("Task delete error:", err));
         }
@@ -1727,30 +2167,24 @@
                     Object.keys(data.tasks).forEach(key => {
                         const pending = pendingLocalTaskUpdates[key];
                         if (pending && now < pending.expiresAt) {
-                            if (!pending.deleted && pending.task) {
-                                mergedMap[key] = { id: key, ...pending.task };
-                            }
+                            if (!pending.deleted && pending.task) mergedMap[key] = { id: key, ...pending.task };
                             return;
                         }
                         mergedMap[key] = { id: key, ...data.tasks[key] };
                     });
-
                     Object.keys(pendingLocalTaskUpdates).forEach(key => {
                         const pending = pendingLocalTaskUpdates[key];
                         if (pending && now < pending.expiresAt && !pending.deleted && pending.task && !mergedMap[key]) {
                             mergedMap[key] = { id: key, ...pending.task };
                         }
                     });
-
                     tasks = Object.values(mergedMap);
                 } else {
                     tasks = [];
                 }
 
                 Object.keys(pendingLocalTaskUpdates).forEach(key => {
-                    if (now >= pendingLocalTaskUpdates[key].expiresAt) {
-                        delete pendingLocalTaskUpdates[key];
-                    }
+                    if (now >= pendingLocalTaskUpdates[key].expiresAt) delete pendingLocalTaskUpdates[key];
                 });
 
                 localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
@@ -1763,18 +2197,10 @@
                 leiterList = mergeLeiterLists(data.leiterList);
                 localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
 
-                if (data.vacations && typeof data.vacations === "object") {
-                    leiterVacations = data.vacations;
-                } else {
-                    leiterVacations = {};
-                }
+                leiterVacations = (data.vacations && typeof data.vacations === "object") ? data.vacations : {};
                 localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
 
-                if (data.events && typeof data.events === "object") {
-                    calendarEvents = data.events;
-                } else {
-                    calendarEvents = {};
-                }
+                calendarEvents = (data.events && typeof data.events === "object") ? data.events : {};
                 localStorage.setItem('rubner_calendar_events', JSON.stringify(calendarEvents));
 
                 if (Array.isArray(data.soccherOrders)) {
@@ -1793,22 +2219,16 @@
 
         window.setupRealtimeSync = function() {
             if (!window.FB_db || !window.FB_onValue || !window.FB_ref) return;
-            if (typeof realtimeUnsubscribe === "function") {
-                realtimeUnsubscribe();
-            }
+            if (typeof realtimeUnsubscribe === "function") realtimeUnsubscribe();
             const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
             realtimeUnsubscribe = window.FB_onValue(userRef, (snapshot) => {
-                if (snapshot.exists()) {
-                    applyCloudSnapshot(snapshot.val());
-                }
-            }, (error) => {
-                console.log("Realtime sync error:", error);
-            });
+                if (snapshot.exists()) applyCloudSnapshot(snapshot.val());
+            }, (error) => console.log("Realtime sync error:", error));
         };
 
         function manualCloudSync() {
             if (!window.FB_db || !window.FB_get || !window.FB_ref) {
-                return alert("Firebase ist noch nicht verbunden. Bitte Seite kurz neu laden.");
+                return alert("Firebase ist noch nicht verbunden.");
             }
             pendingLocalTaskUpdates = {};
             const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
@@ -1936,7 +2356,6 @@
         function renderDayEventsList(dateStr) {
             const listContainer = document.getElementById('dayEventsList');
             let events = calendarEvents[dateStr] || [];
-            
             let allItems = [...events];
             getSortedLeiterList().forEach(lName => {
                 let vac = leiterVacations[lName];
@@ -1955,7 +2374,7 @@
                 let isCustomEvent = !e.isVacation;
                 let actualIndex = events.findIndex(ev => ev.text === e.text && ev.leiter === e.leiter);
                 return `
-                    <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; padding:8px 10px; border-radius:6px; margin-bottom:6px; border:1px solid var(--border-color); font-size:0.9rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; padding:8px 10px; border-radius:8px; margin-bottom:6px; border:1px solid #E2E8F0; font-size:0.88rem;">
                         <div><strong>${e.text}</strong> ${e.leiter && !e.text.includes(e.leiter) ? '('+e.leiter+')' : ''}</div>
                         ${isCustomEvent && actualIndex !== -1 ? `<button class="btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteSpecificEvent('${dateStr}', ${actualIndex})">X</button>` : '<small style="color:var(--rubner-orange); font-weight:bold;">Urlaub</small>'}
                     </div>
@@ -2002,25 +2421,28 @@
             }
         }
 
+        function applyStatusPillStyles(prefix, state) {
+            const offenBtn = document.getElementById(`btnFilter${prefix}Offen`);
+            const wartBtn = document.getElementById(`btnFilter${prefix}Wartestand`);
+            const erlBtn = document.getElementById(`btnFilter${prefix}Erledigt`);
+            if (offenBtn) offenBtn.className = 'status-pill-btn' + (state === 'offen' ? ' active-offen' : '');
+            if (wartBtn) wartBtn.className = 'status-pill-btn' + (state === 'wartestand' ? ' active-wartestand' : '');
+            if (erlBtn) erlBtn.className = 'status-pill-btn' + (state === 'erledigt' ? ' active-erledigt' : '');
+        }
+
         function setAgendaFilter(s) {
             agendaFilterState = s;
-            document.getElementById('btnFilterAgendaOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterAgendaWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterAgendaErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            applyStatusPillStyles('Agenda', s);
             renderTasks();
         }
         function setReklFilter(s) {
             reklFilterState = s;
-            document.getElementById('btnFilterReklOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterReklWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterReklErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            applyStatusPillStyles('Rekl', s);
             renderReklamationen();
         }
         function setLeiterFilter(s) {
             leiterFilterState = s;
-            document.getElementById('btnFilterLeiterOffen').className = s === 'offen' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterLeiterWartestand').className = s === 'wartestand' ? 'sub-tab-btn active' : 'sub-tab-btn';
-            document.getElementById('btnFilterLeiterErledigt').className = s === 'erledigt' ? 'sub-tab-btn active' : 'sub-tab-btn';
+            applyStatusPillStyles('Leiter', s);
             if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
         }
 
@@ -2076,15 +2498,18 @@
             }
 
             container.innerHTML = filtered.map(m => `
-                <div style="background: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.9rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <strong style="color:var(--rubner-red);">${m.subject}</strong>
-                        <span style="font-size:0.75rem; color:var(--text-muted);">${m.createdAt}</span>
+                <div class="task-card" style="margin-bottom:8px;">
+                    <div class="task-card-top">
+                        <strong style="color:var(--rubner-red); font-size:0.9rem;">${m.subject}</strong>
+                        <span class="task-card-date">${m.createdAt}</span>
                     </div>
-                    <div style="font-size:0.85rem; color:#334155; white-space:pre-wrap; background:#F8FAFC; padding:8px; border-radius:6px; max-height:100px; overflow-y:auto; margin-top:6px;">${m.body}</div>
-                    <div style="display:flex; gap:6px; margin-top:8px;">
-                        <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="loadArchivedMail('${m.id}')">📤 Wieder in Editor laden</button>
-                        <button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteArchivedMail('${m.id}')">🗑️</button>
+                    <div class="task-card-note" style="white-space:pre-wrap; max-height:100px; overflow-y:auto;">${m.body}</div>
+                    <div class="task-card-footer">
+                        <span></span>
+                        <div class="task-card-actions">
+                            <button class="icon-btn" onclick="loadArchivedMail('${m.id}')">📤 Laden</button>
+                            <button class="icon-btn" onclick="deleteArchivedMail('${m.id}')">🗑️</button>
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -2149,9 +2574,7 @@
         function toggleClientInput() {
             const isChecked = document.getElementById('soccherHasClient').checked;
             document.getElementById('clientInputGroup').style.display = isChecked ? 'block' : 'none';
-            if (!isChecked) {
-                document.getElementById('soccherClient').value = '';
-            }
+            if (!isChecked) document.getElementById('soccherClient').value = '';
         }
 
         function addCustomOption(category, promptText) {
@@ -2185,15 +2608,11 @@
             const valToDelete = sel.value;
 
             if (confirm(`Wirklich "${valToDelete}" löschen?`)) {
-                if (category === 'soccher_woods') {
-                    soccherWoods = soccherWoods.filter(w => w !== valToDelete);
-                } else if (category === 'soccher_types') {
-                    soccherTypes = soccherTypes.filter(t => t !== valToDelete);
-                } else if (category === 'soccher_thicknesses') {
-                    soccherThicknesses = soccherThicknesses.filter(th => th !== valToDelete);
-                } else if (category === 'soccher_bases') {
-                    soccherBases = soccherBases.filter(b => b !== valToDelete);
-                } else if (category === 'soccher_notes') {
+                if (category === 'soccher_woods') soccherWoods = soccherWoods.filter(w => w !== valToDelete);
+                else if (category === 'soccher_types') soccherTypes = soccherTypes.filter(t => t !== valToDelete);
+                else if (category === 'soccher_thicknesses') soccherThicknesses = soccherThicknesses.filter(th => th !== valToDelete);
+                else if (category === 'soccher_bases') soccherBases = soccherBases.filter(b => b !== valToDelete);
+                else if (category === 'soccher_notes') {
                     soccherNotes = soccherNotes.filter(n => n !== valToDelete);
                     document.getElementById('soccherCustomNote').value = '';
                 }
@@ -2215,12 +2634,8 @@
             const customNote = document.getElementById('soccherCustomNote').value.trim();
 
             let item = { category, wood, thickness, stueckVal, lengthValMeasure, widthValMeasure, deliveryDate, details, itemClient, customNote };
-
-            if (category === 'platten') {
-                item.type = document.getElementById('soccherType').value;
-            } else if (category === 'mostre') {
-                item.mostreBase = document.getElementById('soccherMostreBase').value;
-            }
+            if (category === 'platten') item.type = document.getElementById('soccherType').value;
+            else if (category === 'mostre') item.mostreBase = document.getElementById('soccherMostreBase').value;
 
             soccherCart.push(item);
             document.getElementById('soccherDetails').value = '';
@@ -2251,7 +2666,6 @@
             cartContainer.innerHTML = soccherCart.map((item, index) => {
                 let catLabel = item.category === 'mostre' ? `Mostra in ${item.mostreBase} rimessate ${item.wood}` : `Pannello, ${item.wood}${item.type ? ' (' + item.type + ')' : ''}`;
                 let parts = [catLabel];
-                
                 if (item.thickness) parts.push(item.thickness);
 
                 let qtyParts = [];
@@ -2264,7 +2678,7 @@
                 if (item.itemClient) parts.push(`Cliente: ${item.itemClient}`);
 
                 return `
-                    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; border: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 7px 10px; border-radius: 8px; margin-bottom: 6px; border: 1px solid #E2E8F0;">
                         <div><strong>${index + 1}.</strong> ${parts.join(' - ')}</div>
                         <button class="btn-danger" style="padding: 2px 6px; font-size: 0.75rem;" onclick="removeSoccherItem(${index})">X</button>
                     </div>
@@ -2312,15 +2726,19 @@
                     return `${idx+1}) ${catLabel}${i.deliveryDate ? ' (Consegna: ' + formatDateDe(i.deliveryDate) + ')' : ''}`;
                 }).join('<br>');
                 return `
-                    <div style="background: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.9rem;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <strong>${o.client ? o.client : '(Kein allgemeiner Kunde)'}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">${o.createdAt}</span>
+                    <div class="task-card" style="margin-bottom:10px;">
+                        <div class="task-card-top">
+                            <strong>${o.client ? o.client : '(Kein allgemeiner Kunde)'}</strong>
+                            <span class="task-card-date">${o.createdAt}</span>
                         </div>
-                        <div style="font-size:0.85rem; color: #334155; margin-bottom:8px; background:#F8FAFC; padding:6px; border-radius:6px;">${itemsSummary}</div>
-                        <div style="display:flex; gap:6px;">
-                            <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="loadSavedSoccherToCart('${o.id}')">📥 Laden & Senden</button>
-                            <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="openSoccherEditModal('${o.id}')">✏️ Bearbeiten</button>
-                            <button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteSoccherSavedOrder('${o.id}')">🗑️</button>
+                        <div class="task-card-note">${itemsSummary}</div>
+                        <div class="task-card-footer">
+                            <span></span>
+                            <div class="task-card-actions">
+                                <button class="icon-btn" onclick="loadSavedSoccherToCart('${o.id}')">📥 Laden</button>
+                                <button class="icon-btn" onclick="openSoccherEditModal('${o.id}')">✏️</button>
+                                <button class="icon-btn" onclick="deleteSoccherSavedOrder('${o.id}')">🗑️</button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -2364,11 +2782,8 @@
             const client = document.getElementById('editSoccherClient').value;
             const orderType = document.getElementById('editSoccherOrderType').value;
             let items;
-            try {
-                items = JSON.parse(document.getElementById('editSoccherContent').value);
-            } catch(e) {
-                return alert("Ungültiges Format in den Details!");
-            }
+            try { items = JSON.parse(document.getElementById('editSoccherContent').value); }
+            catch(e) { return alert("Ungültiges Format in den Details!"); }
 
             soccherSavedOrders = soccherSavedOrders.map(o => o.id === id ? { ...o, client, orderType, items } : o);
             persistLocally({ forceFullCloudWrite: true });
@@ -2406,33 +2821,20 @@
             if (generalClient) subjectText += ` - ${generalClient}`;
 
             document.getElementById('mailSubject').value = subjectText;
-            
             let mailText = `Salve, mi servono i seguenti elementi:\n\n`;
 
             let groupedByClient = {};
             soccherCart.forEach(item => {
                 let cl = item.itemClient || generalClient || '';
-                if (!groupedByClient[cl]) {
-                    groupedByClient[cl] = { platten: [], mostre: [] };
-                }
-                if (item.category === 'mostre') {
-                    groupedByClient[cl].mostre.push(item);
-                } else {
-                    groupedByClient[cl].platten.push(item);
-                }
+                if (!groupedByClient[cl]) groupedByClient[cl] = { platten: [], mostre: [] };
+                if (item.category === 'mostre') groupedByClient[cl].mostre.push(item);
+                else groupedByClient[cl].platten.push(item);
             });
 
             let globalIdx = 1;
-
             Object.keys(groupedByClient).forEach(clientName => {
-                if (clientName && clientName.trim() !== '') {
-                    mailText += `=== Cliente / Commissione: ${clientName} ===\n`;
-                }
-                
-                let combinedItems = [
-                    ...groupedByClient[clientName].platten,
-                    ...groupedByClient[clientName].mostre
-                ];
+                if (clientName && clientName.trim() !== '') mailText += `=== Cliente / Commissione: ${clientName} ===\n`;
+                let combinedItems = [...groupedByClient[clientName].platten, ...groupedByClient[clientName].mostre];
 
                 combinedItems.forEach(item => {
                     let parts = [];
@@ -2441,52 +2843,35 @@
                     if (item.category === 'mostre') {
                         parts.push(`Mostra in ${item.mostreBase || 'massiccio'} rimessate ${item.wood}`);
                         if (item.thickness) parts.push(item.thickness);
-                        
                         let qtyAndMeasure = [];
                         if (item.stueckVal) qtyAndMeasure.push(`${item.stueckVal} pz.`);
                         let measureStr = (item.lengthValMeasure || item.widthValMeasure) ? `Misura: ${item.lengthValMeasure || ''}x${item.widthValMeasure || ''}` : '';
-                        
                         let mainPartText = parts.join(', ');
                         if (qtyAndMeasure.length > 0) mainPartText += `, ${qtyAndMeasure.join(' ')}`;
-                        
                         let extraParts = [];
                         if (measureStr) extraParts.push(measureStr);
                         if (item.customNote) extraParts.push(item.customNote);
                         if (rowClient && !clientName) extraParts.push(`Cliente: ${rowClient}`);
                         if (item.details) extraParts.push(item.details);
                         if (item.deliveryDate) extraParts.push(`Data consegna stimata: ${formatDateDe(item.deliveryDate)}`);
-
-                        if (extraParts.length > 0) {
-                            mailText += `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n`;
-                        } else {
-                            mailText += `- ${globalIdx}) ${mainPartText}\n`;
-                        }
-
+                        mailText += extraParts.length > 0 ? `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n` : `- ${globalIdx}) ${mainPartText}\n`;
                     } else {
                         parts.push(`Pannello`);
                         if (item.wood) parts.push(item.wood);
                         if (item.type) parts.push(item.type);
                         if (item.thickness) parts.push(item.thickness);
-
                         let qtyAndMeasure = [];
                         if (item.stueckVal) qtyAndMeasure.push(`${item.stueckVal} pz.`);
                         let measureStr = (item.lengthValMeasure || item.widthValMeasure) ? `Misura: ${item.lengthValMeasure || ''}x${item.widthValMeasure || ''}` : '';
-
                         let mainPartText = parts.join(', ');
                         if (qtyAndMeasure.length > 0) mainPartText += `, ${qtyAndMeasure.join(' ')}`;
-
                         let extraParts = [];
                         if (measureStr) extraParts.push(measureStr);
                         if (item.customNote) extraParts.push(item.customNote);
                         if (rowClient && !clientName) extraParts.push(`Cliente: ${rowClient}`);
                         if (item.details) extraParts.push(item.details);
                         if (item.deliveryDate) extraParts.push(`Data consegna stimata: ${formatDateDe(item.deliveryDate)}`);
-
-                        if (extraParts.length > 0) {
-                            mailText += `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n`;
-                        } else {
-                            mailText += `- ${globalIdx}) ${mainPartText}\n`;
-                        }
+                        mailText += extraParts.length > 0 ? `- ${globalIdx}) ${mainPartText} - ${extraParts.join(', ')}\n` : `- ${globalIdx}) ${mainPartText}\n`;
                     }
                     globalIdx++;
                 });
@@ -2494,11 +2879,9 @@
             });
 
             mailText += `Grazie e cordiali saluti\nRubner Türen`;
-
             document.getElementById('mailBody').value = mailText;
             updateMailtoLink();
             archiveCurrentMail();
-            
             soccherCart = [];
             renderSoccherCart();
             if (hasClient) document.getElementById('soccherClient').value = '';
@@ -2508,21 +2891,16 @@
             const t = tasks.find(x => x.id === id);
             if (!t) return;
             switchTab('mail');
-            
             if (t.isReklamation) {
                 document.getElementById('mailTemplateSelect').value = 'neubestellung';
                 loadMailTemplate();
-                
-                let bodyText = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
-                document.getElementById('mailBody').value = bodyText;
+                document.getElementById('mailBody').value = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
             } else {
                 document.getElementById('mailTemplateSelect').value = 'standard';
                 loadMailTemplate();
-                
                 document.getElementById('mailSubject').value = `Agenda-Aufgabe: ${t.auftrag || t.text}`;
                 document.getElementById('mailBody').value = `Hallo,\n\nAuftrag: ${t.auftrag || '-'}\nNummer: ${t.auftragsnummer || '-'}\nTür/Artikel: ${t.text || '-'}\nDetails: ${t.details || '-'}\n\nMit freundlichen Grüßen`;
             }
-            
             updateMailtoLink();
         }
 
@@ -2562,7 +2940,6 @@
             if (!el) return;
             const vac = leiterVacations[name];
             const today = getTodayIsoDate();
-            
             if (vac && vac.start && vac.end && today >= vac.start && today <= vac.end) {
                 let timeInfo = (vac.startTime || vac.endTime) ? ` (${vac.startTime || '00:00'} - ${vac.endTime || '23:59'})` : '';
                 el.innerHTML = `<span style="color:var(--rubner-orange); font-weight:bold;">⚠️ Achtung: ${name} im Urlaub (${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}${timeInfo})!</span>`;
@@ -2659,7 +3036,6 @@
 
         function handleFileUpload(e, mode) {
             const file = e.target.files[0]; if (!file) return;
-            
             if (file.type === 'application/pdf') {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
@@ -2731,14 +3107,14 @@
             const sortedLeiter = getSortedLeiterList();
             const opts = sortedLeiter.map(l => `<option value="${l}">${l}</option>`).join('');
             ['taskLeiter', 'reklLeiter', 'editTaskLeiter'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
-            const s4 = document.getElementById('homeEventLeiter'); if (s4) s4.innerHTML = `<option value="">- Kein Leiter / Allgemein -</option>` + opts;
+            const s4 = document.getElementById('homeEventLeiter'); if (s4) s4.innerHTML = `<option value="">- Allgemein -</option>` + opts;
         }
 
         function addAgendaTask() {
             const auftrag = document.getElementById('taskAuftrag').value;
             const text = document.getElementById('taskText').value;
             if (!text && !auftrag) return alert("Bitte Auftrag oder Beschreibung eingeben!");
-            const leiterVal = document.getElementById('optLeiterAgenda').classList.contains('open') ? document.getElementById('taskLeiter').value : '-';
+            const leiterVal = document.getElementById('taskLeiter').value || '-';
             
             const newTask = {
                 id: 'task_' + Date.now(), isReklamation: false,
@@ -2764,14 +3140,14 @@
             document.getElementById('newOcrRawText').style.display = 'none';
             setDeletePhotoButtonVisible('new', false);
             clearSketch('canvasAgenda'); newFileData = { type: '', data: '', name: '' };
-            alert("Erfolgreich gespeichert!");
+            document.getElementById('newAgendaFormWrap').classList.remove('open');
         }
 
         function addReklamation(alertUser = true) {
             const auftrag = document.getElementById('reklAuftrag').value;
             const titel = document.getElementById('reklTitel').value;
             if (!titel && !auftrag) { if (alertUser) alert("Bitte mindestens Beschreibung eingeben!"); return null; }
-            const leiterVal = document.getElementById('optLeiterRekl').classList.contains('open') ? document.getElementById('reklLeiter').value : 'Daniel';
+            const leiterVal = document.getElementById('reklLeiter').value || 'Daniel';
 
             const t = {
                 id: 'task_' + Date.now(), isReklamation: true, reklType: document.getElementById('reklType').value,
@@ -2795,7 +3171,7 @@
             document.getElementById('reklOcrRawText').style.display = 'none';
             setDeletePhotoButtonVisible('rekl', false);
             clearSketch('canvasRekl'); reklFileData = { type: '', data: '', name: '' };
-            if (alertUser) alert("Erfolgreich gespeichert!");
+            document.getElementById('newReklFormWrap').classList.remove('open');
             return t;
         }
 
@@ -2804,9 +3180,7 @@
             switchTab('mail');
             document.getElementById('mailTemplateSelect').value = 'neubestellung';
             loadMailTemplate();
-            
-            let bodyText = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
-            document.getElementById('mailBody').value = bodyText;
+            document.getElementById('mailBody').value = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
             updateMailtoLink();
             archiveCurrentMail();
         }
@@ -2822,8 +3196,8 @@
                 let vacText = isVac ? `${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}` : '';
                 return `
                     <div class="leiter-card ${isVac ? 'is-vacation' : (openCount > 0 ? 'has-tasks' : '')}" onclick="openLeiterDetail('${name}')">
-                        <div style="font-weight:bold;">${name}</div>
-                        <div style="margin-top:6px;">
+                        <div style="font-weight:800; font-size:0.9rem;">${name}</div>
+                        <div>
                             ${isVac ? `<span class="badge badge-orange" style="font-size:0.65rem;">🏖️ ${vacText}</span>` : (openCount > 0 ? `<span class="badge badge-red">${openCount} Offen</span>` : '<span class="badge badge-green">OK</span>')}
                         </div>
                     </div>
@@ -2832,86 +3206,115 @@
         }
 
         function openLeiterDetail(name) {
-            currentSelectedLeiter = name; document.getElementById('selectedLeiterTitle').innerText = `👷 ${name}`;
-            document.getElementById('leiterDetailCard').style.display = 'block'; leiterFilterState = 'offen';
-            document.getElementById('btnFilterLeiterOffen').className = 'sub-tab-btn active';
-            document.getElementById('btnFilterLeiterWartestand').className = 'sub-tab-btn';
-            document.getElementById('btnFilterLeiterErledigt').className = 'sub-tab-btn';
+            currentSelectedLeiter = name;
+            document.getElementById('selectedLeiterTitle').innerText = `👷 ${name}`;
+            document.getElementById('leiterDetailCard').style.display = 'block';
+            leiterFilterState = 'offen';
+            applyStatusPillStyles('Leiter', 'offen');
             renderLeiterTasks(name);
         }
         function closeLeiterDetail() { document.getElementById('leiterDetailCard').style.display = 'none'; currentSelectedLeiter = null; }
         function renderLeiterTasks(name) {
             const container = document.getElementById('leiterTaskList');
-            let list = tasks.filter(t => t.leiter === name && getEffectiveTaskStatus(t) === leiterFilterState);
-            container.innerHTML = list.length === 0 ? "<p style='color:var(--text-muted);'>Keine Einträge.</p>" : sortTaskList(list, document.getElementById('leiterSortSelect').value).map(renderTaskRowHTML).join('');
+            const leiterTasks = tasks.filter(t => t.leiter === name);
+            document.getElementById('countLeiterOffen').innerText = leiterTasks.filter(t => getEffectiveTaskStatus(t) === 'offen').length;
+            document.getElementById('countLeiterWartestand').innerText = leiterTasks.filter(t => getEffectiveTaskStatus(t) === 'wartestand').length;
+            document.getElementById('countLeiterErledigt').innerText = leiterTasks.filter(t => getEffectiveTaskStatus(t) === 'erledigt').length;
+
+            let list = leiterTasks.filter(t => getEffectiveTaskStatus(t) === leiterFilterState);
+            container.innerHTML = list.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine Einträge in dieser Ansicht.</p>" : sortTaskList(list, document.getElementById('leiterSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderStartOpenTasks() {
             const list = document.getElementById('startOpenTasksList'); if (!list) return;
             const q = (document.getElementById('startSearchInput')?.value || '').toLowerCase();
             let openTasks = tasks.filter(t => getEffectiveTaskStatus(t) === 'offen' && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
-            list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted);'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'date').map(renderTaskRowHTML).join('');
+            list.innerHTML = openTasks.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine offenen Aufgaben.</p>" : sortTaskList(openTasks, 'date').map(renderTaskRowHTML).join('');
         }
 
         function renderTasks() {
             const list = document.getElementById('agendaList'); if (!list) return;
             const q = (document.getElementById('agendaSearchInput')?.value || '').toLowerCase();
-            let filtered = tasks.filter(t => !t.isReklamation && getEffectiveTaskStatus(t) === agendaFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
-            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Aufgaben.</p>" : sortTaskList(filtered, document.getElementById('agendaSortSelect').value).map(renderTaskRowHTML).join('');
+            const agendaTasks = tasks.filter(t => !t.isReklamation);
+
+            document.getElementById('countAgendaOffen').innerText = agendaTasks.filter(t => getEffectiveTaskStatus(t) === 'offen').length;
+            document.getElementById('countAgendaWartestand').innerText = agendaTasks.filter(t => getEffectiveTaskStatus(t) === 'wartestand').length;
+            document.getElementById('countAgendaErledigt').innerText = agendaTasks.filter(t => getEffectiveTaskStatus(t) === 'erledigt').length;
+
+            let filtered = agendaTasks.filter(t => getEffectiveTaskStatus(t) === agendaFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine Aufgaben in dieser Ansicht.</p>" : sortTaskList(filtered, document.getElementById('agendaSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderReklamationen() {
             const list = document.getElementById('reklamationList'); if (!list) return;
             const q = (document.getElementById('reklSearchInput')?.value || '').toLowerCase();
-            let filtered = tasks.filter(t => t.isReklamation && getEffectiveTaskStatus(t) === reklFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
-            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted);'>Keine Reklamationen.</p>" : sortTaskList(filtered, document.getElementById('reklSortSelect').value).map(renderTaskRowHTML).join('');
+            const reklTasks = tasks.filter(t => t.isReklamation);
+
+            document.getElementById('countReklOffen').innerText = reklTasks.filter(t => getEffectiveTaskStatus(t) === 'offen').length;
+            document.getElementById('countReklWartestand').innerText = reklTasks.filter(t => getEffectiveTaskStatus(t) === 'wartestand').length;
+            document.getElementById('countReklErledigt').innerText = reklTasks.filter(t => getEffectiveTaskStatus(t) === 'erledigt').length;
+
+            let filtered = reklTasks.filter(t => getEffectiveTaskStatus(t) === reklFilterState && (!q || `${t.auftrag} ${t.auftragsnummer} ${t.text}`.toLowerCase().includes(q)));
+            list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine Reklamationen in dieser Ansicht.</p>" : sortTaskList(filtered, document.getElementById('reklSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
         function renderTaskRowHTML(t) {
             const effStatus = getEffectiveTaskStatus(t);
-            let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
-            let sketchHTML = t.sketch ? `<div style="margin-top:8px;"><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
-            
-            let dateStr = t.createdAt || '10.12.2026 07:00';
-            let dateInfo = `<div class="task-meta-dates">📅 Erstellt am: ${dateStr}${t.updatedAt ? ' | ✏️ Bearbeitet am: ' + t.updatedAt : ''}</div>`;
+            let cardClass = 'task-card';
+            let chipHtml = `<span class="status-chip offen"><span class="dot-red"></span> Offen</span>`;
 
-            let waitBadge = '';
             if (effStatus === 'wartestand') {
-                waitBadge = `<span class="wait-badge">⏸️ Wartestand${t.waitUntil ? ' bis ' + formatDateDe(t.waitUntil) : ''}</span>`;
+                cardClass += ' is-waiting';
+                chipHtml = `<span class="status-chip wartestand">⏸️ Wartestand${t.waitUntil ? ' bis ' + formatDateDe(t.waitUntil) : ''}</span>`;
+            } else if (effStatus === 'erledigt') {
+                cardClass += ' is-done';
+                chipHtml = `<span class="status-chip erledigt">✓ Erledigt</span>`;
             }
 
-            let actionBtn = '';
-            if (effStatus === 'wartestand') {
-                actionBtn = `<button class="btn btn-secondary" onclick="returnFromWaitToOpen('${t.id}')" title="Zurück auf Offen">▶ Offen</button>`;
-            } else {
-                actionBtn = `<button class="btn btn-secondary" onclick="toggleTask('${t.id}')">${t.done ? '✓' : 'Erledigt'}</button>`;
-            }
+            let typeTag = t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 Neubestellung' : '📦 Reklamation') : '';
 
-            let waitActionBtn = effStatus !== 'wartestand'
-                ? `<button class="btn-wait" onclick="openWaitModal('${t.id}')" title="In Wartestand setzen">⏸️ Warten</button>`
+            let metaParts = [];
+            if (t.auftragsnummer) metaParts.push(`Auftragsnr.: <strong>${t.auftragsnummer}</strong>`);
+            if (t.text && t.auftrag) metaParts.push(`Tür / Artikel: <strong>${t.text}</strong>`);
+            if (t.leiter && t.leiter !== '-') metaParts.push(`Zuständig: <strong>${t.leiter}</strong>`);
+
+            let noteLines = [];
+            if (t.details) noteLines.push(t.details);
+            if (t.antwortLeiter) noteLines.push(`<strong>Antwort:</strong> ${t.antwortLeiter}`);
+            if (t.problem) noteLines.push(`<span style="color:var(--rubner-red);"><strong>Problem:</strong> ${t.problem}</span>`);
+
+            let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF öffnen</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
+            let sketchHTML = t.sketch ? `<div><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
+
+            let primaryBtn = effStatus === 'wartestand'
+                ? `<button type="button" class="icon-btn done-btn" onclick="returnFromWaitToOpen('${t.id}')" title="Wieder auf Offen">▶ Offen</button>`
+                : `<button type="button" class="icon-btn done-btn" onclick="toggleTask('${t.id}')" title="Status umschalten">${t.done ? '↩ Offen' : '✓ Erledigt'}</button>`;
+
+            let waitBtn = effStatus !== 'wartestand'
+                ? `<button type="button" class="icon-btn wait-btn" onclick="openWaitModal('${t.id}')" title="In Wartestand setzen">⏸️</button>`
                 : '';
 
             return `
-                <div class="item-row">
-                    <div style="flex:1;">
-                        <strong style="text-decoration: ${t.done ? 'line-through' : 'none'}; color: var(--rubner-red);">${t.isReklamation ? (t.reklType === 'neubestellung' ? '🆕 ' : '📦 ') : ''}${t.auftrag || t.text}</strong>${waitBadge}<br>
-                        ${t.leiter && t.leiter !== '-' ? `<small style="color:var(--text-muted)">Leiter: <strong>${t.leiter}</strong></small><br>` : ''}
-                        <div class="task-details-list">
-                            ${t.auftragsnummer ? `<div><strong>Nr:</strong> ${t.auftragsnummer}</div>` : ''}
-                            ${t.text ? `<div><strong>Tür / Artikel:</strong> ${t.text}</div>` : ''}
-                            ${t.details ? `<div><strong>Details:</strong> ${t.details}</div>` : ''}
-                            ${t.antwortLeiter ? `<div><strong>Antwort von Leiter:</strong> ${t.antwortLeiter}</div>` : ''}
-                            ${t.problem ? `<div style="color:var(--rubner-red)"><strong>Problem:</strong> ${t.problem}</div>` : ''}
-                        </div>
-                        ${dateInfo}
-                        ${sketchHTML}${fileHTML}
+                <div class="${cardClass}">
+                    <div class="task-card-top">
+                        ${chipHtml}
+                        ${typeTag ? `<span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">${typeTag}</span>` : ''}
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:6px;">
-                        ${actionBtn}
-                        ${waitActionBtn}
-                        <button class="btn btn-secondary" onclick="openEditModal('${t.id}')">✏️</button>
-                        <button class="btn-mail-action" onclick="forwardTaskToMail('${t.id}')" title="Per Mail weiterleiten">📧</button>
-                        <button class="btn-send-collega" onclick="sendTaskToCollega('${t.id}')" title="An Kollegen senden">📲</button>
+                    <div class="task-card-title" style="text-decoration:${t.done ? 'line-through' : 'none'};">
+                        ${t.auftrag ? `Auftrag: ${t.auftrag}` : (t.text || 'Ohne Titel')}
+                    </div>
+                    ${metaParts.length > 0 ? `<div class="task-card-meta">${metaParts.join(' &nbsp;|&nbsp; ')}</div>` : ''}
+                    ${noteLines.length > 0 ? `<div class="task-card-note">${noteLines.join('<br>')}</div>` : ''}
+                    ${sketchHTML}${fileHTML}
+                    <div class="task-card-footer">
+                        <span class="task-card-date">${t.createdAt || ''}</span>
+                        <div class="task-card-actions">
+                            <button type="button" class="icon-btn" onclick="openEditModal('${t.id}')" title="Bearbeiten">✏️</button>
+                            ${waitBtn}
+                            <button type="button" class="icon-btn" onclick="forwardTaskToMail('${t.id}')" title="Per Mail">📧</button>
+                            <button type="button" class="icon-btn" onclick="sendTaskToCollega('${t.id}')" title="An Kollegen">📲</button>
+                            ${primaryBtn}
+                        </div>
                     </div>
                 </div>
             `;
@@ -2976,16 +3379,10 @@
                 createdAt: existing.createdAt || updatedAt
             };
 
-            const updatedTask = {
-                ...existing,
-                ...patchedFields
-            };
-
-            tasks = tasks.map(t => t.id === id ? updatedTask : t);
+            tasks = tasks.map(t => t.id === id ? { ...existing, ...patchedFields } : t);
             closeEditModal();
             persistLocally();
             patchTaskFieldsInCloud(id, patchedFields);
-            alert("Änderungen erfolgreich gespeichert!");
         }
 
         function deleteTask() {
@@ -3015,8 +3412,12 @@
             const open = tasks.filter(t => getEffectiveTaskStatus(t) === 'offen').length;
             const waiting = tasks.filter(t => getEffectiveTaskStatus(t) === 'wartestand').length;
             const done = tasks.filter(t => getEffectiveTaskStatus(t) === 'erledigt').length;
-            const journalCount = Object.values(generalJournal).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
-            document.getElementById('statsSummary').innerHTML = `📌 Gesamt: ${tasks.length} | 🔴 Offen: ${open} | ⏸️ Wartestand: ${waiting} | 🟢 Erledigt: ${done} | 📖 Bucheinträge: ${journalCount}`;
+            const elOpen = document.getElementById('countStartOffen');
+            const elWait = document.getElementById('countStartWartestand');
+            const elDone = document.getElementById('countStartErledigt');
+            if (elOpen) elOpen.innerText = open;
+            if (elWait) elWait.innerText = waiting;
+            if (elDone) elDone.innerText = done;
         }
 
         function renderAll() {
@@ -3027,7 +3428,11 @@
             renderSavedSoccherOrders();
             renderMailArchive();
             renderGeneralBook();
-            renderLeiter(); renderStartOpenTasks(); renderTasks(); renderReklamationen(); renderStats();
+            renderLeiter();
+            renderStartOpenTasks();
+            renderTasks();
+            renderReklamationen();
+            renderStats();
             if (currentSelectedLeiter) renderLeiterTasks(currentSelectedLeiter);
         }
 
