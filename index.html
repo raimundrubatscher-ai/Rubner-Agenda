@@ -21,52 +21,122 @@
             --rubner-light-red: #FEF2F2;
             --rubner-orange: #D97706;
             --rubner-light-orange: #FFFBEB;
-            --bg-gray: #F8FAFC;
-            --card-bg: #FFFFFF;
+            --bg-gray: #F4F6F9;
+            --card-bg: rgba(255, 255, 255, 0.94);
             --text-dark: #0F172A;
             --text-muted: #64748B;
             --border-color: #E2E8F0;
             --green-done: #10B981;
-            --paper-bg: #FFFDF7;
-            --paper-border: #E6DEC8;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
-        body { background-color: var(--bg-gray); color: var(--text-dark); padding-bottom: 95px; }
+        body {
+            background-color: var(--bg-gray);
+            color: var(--text-dark);
+            padding-bottom: 95px;
+            position: relative;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
-        header { background: #FFFFFF; border-bottom: 3px solid var(--rubner-red); padding: 12px 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        /* GANZSEITIGES DEZENTES RUBNER-R IM HINTERGRUND */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to right, rgba(185, 28, 28, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(185, 28, 28, 0.035) 1px, transparent 1px),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000'%3E%3Ctext x='54%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, Helvetica, sans-serif' font-weight='900' font-size='860' fill='%23B91C1C' fill-opacity='0.045'%3ER%3C/text%3E%3C/svg%3E");
+            background-size: 48px 48px, 48px 48px, 92% 92%;
+            background-position: top left, top left, 65% 48%;
+            background-repeat: repeat, repeat, no-repeat;
+        }
+
+        header, .profile-bar, main, .modal, #imageModal {
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 2px solid var(--rubner-red);
+            padding: 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+        }
         .header-content { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         
-        .brand-logo { display: flex; flex-direction: column; line-height: 0.9; }
-        .brand-rubner { font-size: 1.6rem; font-weight: 900; color: var(--rubner-red); letter-spacing: 1.5px; text-transform: uppercase; }
-        .brand-tueren { font-size: 1.1rem; font-weight: 700; color: var(--rubner-gray); margin-left: 2px; }
-        .brand-agenda { font-size: 0.75rem; font-weight: bold; background-color: var(--rubner-red); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+        .brand-logo { display: flex; flex-direction: column; line-height: 0.95; }
+        .brand-rubner { font-size: 1.55rem; font-weight: 900; color: var(--rubner-red); letter-spacing: 1.5px; text-transform: uppercase; }
+        .brand-tueren { font-size: 1.02rem; font-weight: 700; color: var(--rubner-gray); margin-left: 2px; }
+        .brand-agenda { font-size: 0.72rem; font-weight: bold; background-color: var(--rubner-red); color: white; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; letter-spacing: 0.5px; }
 
         .header-right { display: flex; align-items: center; gap: 10px; }
-        .calendar-btn-header { background: var(--rubner-light-red); border: 1px solid var(--rubner-red); color: var(--rubner-red); padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .calendar-btn-header { background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--text-dark); padding: 7px 12px; border-radius: 999px; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: border-color 0.2s; }
+        .calendar-btn-header:hover { border-color: var(--rubner-red); }
 
-        .profile-bar { background: #1E293B; color: white; padding: 8px 15px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-        .profile-bar button { background: var(--rubner-red); color: white; border: none; padding: 4px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .profile-bar {
+            background: rgba(15, 23, 42, 0.94);
+            color: #F8FAFC;
+            padding: 8px 18px;
+            font-size: 0.84rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .profile-bar button { background: var(--rubner-red); color: white; border: none; padding: 5px 11px; border-radius: 6px; font-weight: bold; cursor: pointer; }
 
-        .mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; background-color: #1E293B; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); border-top: 2px solid var(--rubner-red); overflow-x: auto; }
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(15, 23, 42, 0.97);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 1000;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.16);
+            border-top: 2px solid var(--rubner-red);
+            overflow-x: auto;
+        }
         .mobile-nav-btn { background: none; border: none; color: #94A3B8; display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; gap: 3px; cursor: pointer; flex: 1; font-weight: bold; min-width: 46px; }
         .mobile-nav-btn.active { color: #FFFFFF; }
 
-        main { max-width: 1100px; margin: 15px auto; padding: 0 15px; }
+        main { max-width: 1100px; margin: 16px auto; padding: 0 15px; }
         .view-section { display: none; }
         .view-section.active { display: block; }
 
-        .card { background-color: var(--card-bg); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid var(--border-color); }
-        .card-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--rubner-red); }
-
-        /* ALLGEMEIN-BUCH LAYOUT */
-        .book-shell {
-            background: linear-gradient(90deg, #D6C7A8 0%, #EFE6D2 14px, var(--paper-bg) 28px, var(--paper-bg) 100%);
-            border: 1px solid var(--paper-border);
-            border-left: 6px solid #7C2D12;
+        .card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(4px);
             border-radius: 14px;
             padding: 18px;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+            margin-bottom: 16px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+            border: 1px solid var(--border-color);
+        }
+        .card-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: var(--text-dark); }
+
+        /* MODERNES EDITORIAL-BUCH LAYOUT */
+        .book-shell {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border-color);
+            border-top: 4px solid var(--rubner-red);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
         }
         .book-nav-bar {
             display: flex;
@@ -74,32 +144,32 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            background: rgba(255, 255, 255, 0.75);
-            border: 1px solid var(--paper-border);
+            background: #F8FAFC;
+            border: 1px solid var(--border-color);
             border-radius: 10px;
             padding: 10px 12px;
             margin-bottom: 14px;
         }
         .book-date-banner {
-            border-bottom: 2px solid var(--paper-border);
-            padding-bottom: 10px;
-            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
-            align-items: baseline;
+            align-items: center;
             flex-wrap: wrap;
             gap: 8px;
         }
         .book-date-main {
-            font-size: 1.25rem;
+            font-size: 1.2rem;
             font-weight: 900;
-            color: #451A03;
+            color: var(--text-dark);
         }
         .book-kw-pill {
-            background: #FEF3C7;
-            color: #92400E;
-            border: 1px solid #F59E0B;
-            padding: 3px 9px;
+            background: var(--rubner-light-red);
+            color: var(--rubner-red);
+            border: 1px solid #FECACA;
+            padding: 4px 10px;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: bold;
@@ -115,95 +185,110 @@
             }
         }
         .book-page {
-            background: var(--paper-bg);
-            border: 1px solid var(--paper-border);
-            border-radius: 10px;
-            padding: 14px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
         }
         .book-entry-row {
             background: #FFFFFF;
-            border: 1px solid #EDE5D3;
-            border-left: 4px solid #B45309;
-            border-radius: 8px;
-            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--rubner-red);
+            border-radius: 10px;
+            padding: 12px;
             margin-bottom: 10px;
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             gap: 10px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
         }
         .book-entry-row.done-entry {
-            opacity: 0.72;
+            opacity: 0.68;
             border-left-color: var(--green-done);
         }
         .book-tag {
             display: inline-block;
             font-size: 0.72rem;
             font-weight: bold;
-            padding: 2px 7px;
-            border-radius: 6px;
-            background: #FEF3C7;
-            color: #92400E;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #F1F5F9;
+            color: var(--rubner-gray);
+            border: 1px solid #CBD5E1;
             margin-right: 6px;
         }
 
         .form-group { margin-bottom: 14px; }
-        label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 6px; color: var(--rubner-gray); }
-        input[type="text"], input[type="date"], input[type="time"], select, textarea { width: 100%; padding: 11px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.95rem; background-color: #FAFAFA; transition: border-color 0.2s; }
-        input[type="text"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus, textarea:focus { border-color: var(--rubner-red); outline: none; background-color: #FFF; }
+        label { display: block; font-size: 0.84rem; font-weight: bold; margin-bottom: 6px; color: var(--rubner-gray); }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background-color: #FFFFFF;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus, textarea:focus {
+            border-color: var(--rubner-red);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+        }
 
         .search-box { margin-bottom: 10px; position: relative; }
-        .search-box input { padding-left: 36px; background-color: #FFF; border: 2px solid var(--border-color); font-weight: bold; }
+        .search-box input { padding-left: 36px; background-color: #FFF; border: 1px solid #CBD5E1; font-weight: 600; }
         .search-box input:focus { border-color: var(--rubner-red); }
         .search-icon { position: absolute; left: 12px; top: 13px; font-size: 1rem; color: var(--text-muted); }
 
         .sort-box { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
         .sort-box label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0; white-space: nowrap; }
 
-        .btn { background-color: var(--rubner-red); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; display: inline-block; text-decoration: none; box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25); }
+        .btn { background-color: var(--rubner-red); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.95rem; text-align: center; display: inline-block; text-decoration: none; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.2); }
         .btn:hover { background-color: #991B1B; }
         .btn-photo { background-color: #0F766E; color: white; border: none; padding: 11px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 0.92rem; text-align: center; margin-bottom: 8px; }
         .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.82rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
 
-        .btn-secondary { background-color: #F1F5F9; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.85rem; font-weight: bold; box-shadow: none; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; }
+        .btn-secondary { background-color: #FFFFFF; color: var(--rubner-gray); width: auto; padding: 7px 14px; font-size: 0.84rem; font-weight: bold; box-shadow: none; border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer; }
+        .btn-secondary:hover { background-color: #F8FAFC; }
         .btn-wait { background-color: #FFFBEB; color: #B45309; width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: bold; box-shadow: none; border: 1px solid #F59E0B; border-radius: 8px; cursor: pointer; }
         .btn-send-collega { background-color: #2563EB; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .btn-mail-action { background-color: #059669; color: white; border: none; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .btn-toggle { background-color: #E2E8F0; color: var(--rubner-gray); border: 1px dashed var(--rubner-gray); width: 100%; padding: 9px; font-weight: bold; font-size: 0.85rem; border-radius: 8px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+        .btn-toggle { background-color: #F8FAFC; color: var(--rubner-gray); border: 1px dashed #94A3B8; width: 100%; padding: 9px 12px; font-weight: bold; font-size: 0.85rem; border-radius: 8px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
         .btn-mail { background-color: #059669; color: white; padding: 12px 18px; font-size: 0.95rem; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
         .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; border: none; cursor: pointer; }
 
-        .photo-box { background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.84rem; color: #115E59; }
+        .photo-box { background: rgba(240, 253, 250, 0.92); border: 1px solid #99F6E4; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.84rem; color: #115E59; }
         .ocr-raw-box { margin-top: 8px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; font-size: 0.78rem; color: #334155; max-height: 95px; overflow-y: auto; white-space: pre-wrap; display: none; }
 
         .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-        .sub-tab-btn { flex: 1; min-width: 90px; background: #E2E8F0; border: none; padding: 9px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
-        .sub-tab-btn.active { background: var(--rubner-red); color: white; }
+        .sub-tab-btn { flex: 1; min-width: 90px; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 9px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+        .sub-tab-btn.active { background: var(--rubner-red); border-color: var(--rubner-red); color: white; }
 
         .wait-badge {
             display: inline-block;
             background: #FEF3C7;
             color: #92400E;
             border: 1px solid #F59E0B;
-            border-radius: 6px;
-            padding: 2px 7px;
-            font-size: 0.75rem;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 0.74rem;
             font-weight: bold;
             margin-left: 6px;
         }
 
         .sketch-container { border: 1px solid var(--border-color); border-radius: 8px; background-color: #FFFFFF; position: relative; margin-top: 6px; }
         .sketch-canvas { border-radius: 8px; width: 100%; height: 220px; touch-action: none; background: #FFFFFF; cursor: crosshair; }
-        .sketch-tools { display: flex; gap: 6px; padding: 8px; background: #F1F5F9; border-top: 1px solid var(--border-color); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; flex-wrap: wrap; }
+        .sketch-tools { display: flex; gap: 6px; padding: 8px; background: #F8FAFC; border-top: 1px solid var(--border-color); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; flex-wrap: wrap; }
 
         .optional-field { display: none; margin-top: 8px; }
         .optional-field.open { display: block; }
 
         .leiter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-        .leiter-card { background: white; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+        .leiter-card { background: rgba(255,255,255,0.95); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
         .leiter-card:active { transform: scale(0.97); }
-        .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: var(--rubner-light-red); }
-        .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: var(--rubner-light-orange); }
+        .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: rgba(254, 242, 242, 0.95); }
+        .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: rgba(255, 251, 235, 0.95); }
 
         .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; color: white; display: inline-block; margin-top: 4px; }
         .badge-red { background-color: var(--rubner-red); }
@@ -211,15 +296,15 @@
         .badge-orange { background-color: var(--rubner-orange); }
 
         .item-row { padding: 14px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-        .task-details-list { font-size: 0.88rem; color: #334155; margin-top: 8px; line-height: 1.5; background: #F8FAFC; padding: 10px; border-radius: 8px; border-left: 4px solid var(--rubner-red); }
+        .task-details-list { font-size: 0.88rem; color: #334155; margin-top: 8px; line-height: 1.5; background: rgba(248, 250, 252, 0.95); padding: 10px; border-radius: 8px; border-left: 4px solid var(--rubner-red); }
         .task-details-list div { margin-bottom: 4px; }
         .task-meta-dates { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
         .img-preview { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 10px; object-fit: cover; border: 1px solid var(--border-color); cursor: pointer; transition: opacity 0.2s; }
         .img-preview:hover { opacity: 0.9; }
         .pdf-link { display: inline-block; margin-top: 8px; padding: 8px 14px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: bold; font-size: 0.85rem; border: 1px solid var(--border-color); }
 
-        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 2000; padding: 15px; overflow-y: auto; }
-        .modal-content { background: white; border-radius: 14px; padding: 20px; max-width: 600px; margin: 10px auto; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.62); z-index: 2000; padding: 15px; overflow-y: auto; }
+        .modal-content { background: #FFFFFF; border-radius: 14px; padding: 20px; max-width: 600px; margin: 10px auto; border: 1px solid var(--border-color); }
 
         .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         .cal-grid { display: grid; grid-template-columns: 35px repeat(7, 1fr); gap: 3px; text-align: center; width: 100%; }
@@ -352,8 +437,8 @@
                 <div class="book-pages-grid">
                     <!-- LINKE SEITE: NEUER ALLGEMEINER EINTRAG -->
                     <div class="book-page">
-                        <div class="card-title" style="color:#7C2D12; margin-bottom:10px;">✍️ Neuer allgemeiner Eintrag</div>
-                        <p style="font-size:0.8rem; color:#78716C; margin-bottom:12px;">Für allgemeine Notizen, Infos, Werkstatt/Betrieb oder Erinnerungen ohne Auftrag.</p>
+                        <div class="card-title" style="color:var(--text-dark); margin-bottom:10px;">✍️ Neuer allgemeiner Eintrag</div>
+                        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Für allgemeine Notizen, Infos, Werkstatt/Betrieb oder Erinnerungen ohne Auftrag.</p>
 
                         <div class="form-group">
                             <label>Rubrik:</label>
@@ -375,17 +460,17 @@
                             <textarea id="bookEntryText" rows="4" placeholder="Allgemeine Notiz, Info oder Erinnerung eintragen..."></textarea>
                         </div>
 
-                        <button type="button" class="btn" style="background-color:#7C2D12;" onclick="addBookEntry()">📖 In Tagesseite eintragen</button>
+                        <button type="button" class="btn" onclick="addBookEntry()">📖 In Tagesseite eintragen</button>
                     </div>
 
                     <!-- RECHTE SEITE: TAGESSEITE & TAGE MIT EINTRÄGEN -->
                     <div class="book-page">
-                        <div class="card-title" style="color:#7C2D12; margin-bottom:10px;">📄 Einträge am ausgewählten Tag</div>
+                        <div class="card-title" style="color:var(--text-dark); margin-bottom:10px;">📄 Einträge am ausgewählten Tag</div>
                         <div id="bookDayEntriesList"></div>
 
-                        <hr style="border:none; border-top:1px dashed var(--paper-border); margin:16px 0;">
+                        <hr style="border:none; border-top:1px solid var(--border-color); margin:16px 0;">
 
-                        <div style="font-weight:bold; font-size:0.88rem; color:#451A03; margin-bottom:8px;">🗂️ Tage mit allgemeinen Einträgen:</div>
+                        <div style="font-weight:bold; font-size:0.88rem; color:var(--rubner-gray); margin-bottom:8px;">🗂️ Tage mit allgemeinen Einträgen:</div>
                         <div id="bookRecordedDatesList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
                     </div>
                 </div>
@@ -611,7 +696,7 @@
                     </select>
                 </div>
 
-                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
                     <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                         <input type="checkbox" id="soccherHasClient" onchange="toggleClientInput()" style="width: 20px; height: 20px; cursor: pointer;" checked>
                         <label for="soccherHasClient" style="margin-bottom: 0; cursor: pointer;">Kunde / Kommission (Allgemein für Bestellung)</label>
@@ -666,7 +751,7 @@
                     </div>
                 </div>
 
-                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: var(--rubner-gray); margin-bottom: 10px;">Menge, Maße & Liefertermin:</div>
                     <div class="form-group">
                         <label>Stückzahl (Anzahl / Pezzi):</label>
@@ -686,14 +771,14 @@
                     </div>
                 </div>
 
-                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Kunde / Kommission für dieses spezifische Element (optional):</label>
                         <input type="text" id="soccherItemClient" placeholder="Nur wenn abweichend vom Gesamtauftrag...">
                     </div>
                 </div>
 
-                <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+                <div style="background: rgba(248,250,252,0.92); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 14px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Zusatzinfo / Typ (z.B. T zarge spezial, G-Zarge):</label>
                         <div style="display: flex; gap: 6px; margin-top: 6px;">
@@ -713,7 +798,7 @@
                 <button class="btn-secondary" style="width:100%; margin-bottom: 15px; background-color: #E2E8F0;" onclick="addSoccherItemToCart()">➕ Weiteres Element zur Bestellung hinzufügen</button>
 
                 <div style="font-weight: bold; margin-bottom: 8px;">Aktuelle Elemente in dieser Bestellung:</div>
-                <div id="soccherCartList" style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 15px; min-height: 50px; font-size: 0.9rem;">
+                <div id="soccherCartList" style="background: rgba(248,250,252,0.92); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 15px; min-height: 50px; font-size: 0.9rem;">
                     <span style="color: var(--text-muted);">Noch keine Elemente hinzugefügt.</span>
                 </div>
 
@@ -1286,17 +1371,17 @@
             dayEntries.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
 
             if (dayEntries.length === 0) {
-                listEl.innerHTML = `<div style="color:#78716C; font-size:0.88rem; padding:12px; background:rgba(255,255,255,0.65); border-radius:8px; border:1px dashed var(--paper-border);">Für diesen Tag sind noch keine allgemeinen Einträge vorhanden.</div>`;
+                listEl.innerHTML = `<div style="color:var(--text-muted); font-size:0.88rem; padding:12px; background:#F8FAFC; border-radius:8px; border:1px dashed #CBD5E1;">Für diesen Tag sind noch keine allgemeinen Einträge vorhanden.</div>`;
             } else {
                 listEl.innerHTML = dayEntries.map(item => `
                     <div class="book-entry-row ${item.done ? 'done-entry' : ''}">
                         <div style="flex:1;">
                             <div style="margin-bottom:4px;">
                                 <span class="book-tag">${item.category || 'Allgemein'}</span>
-                                ${item.time ? `<strong style="font-size:0.82rem; color:#451A03;">🕒 ${item.time}</strong>` : ''}
+                                ${item.time ? `<strong style="font-size:0.82rem; color:var(--text-dark);">🕒 ${item.time}</strong>` : ''}
                             </div>
                             <div style="font-size:0.92rem; line-height:1.45; white-space:pre-wrap; text-decoration:${item.done ? 'line-through' : 'none'};">${item.text}</div>
-                            <div style="font-size:0.72rem; color:#78716C; margin-top:4px;">Erstellt: ${item.createdAt || '-'}${item.updatedAt ? ' · Geändert: ' + item.updatedAt : ''}</div>
+                            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Erstellt: ${item.createdAt || '-'}${item.updatedAt ? ' · Geändert: ' + item.updatedAt : ''}</div>
                         </div>
                         <div style="display:flex; gap:5px; flex-shrink:0;">
                             <button type="button" class="btn-secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleBookEntryDone('${activeBookDate}', '${item.id}')" title="Erledigt umschalten">${item.done ? '✓' : '○'}</button>
@@ -1312,12 +1397,12 @@
                 .sort((a, b) => b.localeCompare(a));
 
             if (recordedDates.length === 0) {
-                datesEl.innerHTML = `<span style="font-size:0.8rem; color:#78716C;">Noch keine Tage gespeichert.</span>`;
+                datesEl.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Noch keine Tage gespeichert.</span>`;
             } else {
                 datesEl.innerHTML = recordedDates.map(d => {
                     const count = generalJournal[d].length;
                     const isActive = d === activeBookDate;
-                    return `<button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.76rem; ${isActive ? 'background:#7C2D12; color:#FFF; border-color:#7C2D12;' : 'background:#FFF;'}" onclick="setBookDate('${d}')">${formatDateDe(d)} (${count})</button>`;
+                    return `<button type="button" class="btn-secondary" style="padding:5px 9px; font-size:0.76rem; ${isActive ? 'background:var(--rubner-red); color:#FFF; border-color:var(--rubner-red);' : 'background:#FFF;'}" onclick="setBookDate('${d}')">${formatDateDe(d)} (${count})</button>`;
                 }).join('');
             }
         }
