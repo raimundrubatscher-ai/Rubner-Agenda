@@ -22,12 +22,12 @@
             --rubner-orange: #D97706;
             --rubner-orange-bg: #FFFBEB;
             --bg-base: #F3F5F8;
-            --card-surface: rgba(255, 255, 255, 0.90);
+            --card-surface: rgba(255, 255, 255, 0.84);
             --card-solid: #FFFFFF;
             --text-primary: #0F172A;
             --text-secondary: #475569;
             --text-muted: #64748B;
-            --border-subtle: rgba(203, 213, 225, 0.85);
+            --border-subtle: rgba(203, 213, 225, 0.88);
             --green-done: #10B981;
             --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
             --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
@@ -50,27 +50,27 @@
             overflow-x: hidden;
         }
 
-        /* GANZSEITIGES ARCHITEKTONISCHES RUBNER-R IM HINTERGRUND */
+        /* GROSSES RUBNER-R IM HINTERGRUND */
         .rubner-bg-watermark {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
             overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             background-image:
-                linear-gradient(to right, rgba(185, 28, 28, 0.04) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(185, 28, 28, 0.04) 1px, transparent 1px);
-            background-size: 44px 44px;
+                linear-gradient(to right, rgba(185, 28, 28, 0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(185, 28, 28, 0.045) 1px, transparent 1px);
+            background-size: 42px 42px;
         }
 
         .rubner-bg-watermark svg {
-            position: absolute;
-            right: -8%;
-            top: 50%;
-            transform: translateY(-50%);
-            width: min(92vw, 760px);
+            width: min(96vw, 720px);
             height: auto;
-            opacity: 0.11;
+            opacity: 0.16;
+            transform: translateY(10px);
         }
 
         header, main, .modal, #imageModal {
@@ -80,11 +80,11 @@
 
         /* HEADER */
         header {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.90);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 12px 18px;
+            padding: 11px 14px;
             position: sticky;
             top: 0;
             z-index: 100;
@@ -96,31 +96,33 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .brand-block {
             display: flex;
             flex-direction: column;
             gap: 4px;
+            min-width: 0;
         }
 
         .brand-top-row {
             display: flex;
             align-items: baseline;
-            gap: 6px;
+            gap: 5px;
+            white-space: nowrap;
         }
 
         .brand-rubner {
-            font-size: 1.45rem;
+            font-size: 1.32rem;
             font-weight: 900;
             color: var(--rubner-red);
-            letter-spacing: 0.8px;
+            letter-spacing: 0.6px;
             line-height: 1;
         }
 
         .brand-agenda {
-            font-size: 1.35rem;
+            font-size: 1.24rem;
             font-weight: 800;
             color: var(--text-primary);
             letter-spacing: -0.3px;
@@ -130,12 +132,12 @@
         .brand-sub-row {
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+            gap: 6px;
+            white-space: nowrap;
         }
 
         .brand-tueren {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 600;
             color: var(--text-secondary);
         }
@@ -144,14 +146,15 @@
             background: #F1F5F9;
             border: 1px solid #E2E8F0;
             color: var(--text-secondary);
-            padding: 3px 10px;
+            padding: 3px 9px;
             border-radius: 999px;
-            font-size: 0.76rem;
+            font-size: 0.74rem;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            white-space: nowrap;
             transition: all 0.15s;
         }
 
@@ -164,22 +167,30 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .profile-pill, .sync-pill {
+            height: 34px;
+            padding: 0 11px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.15s;
         }
 
         .profile-pill {
             background: #FFFFFF;
             border: 1px solid #CBD5E1;
             color: var(--text-primary);
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: var(--shadow-sm);
         }
 
         .profile-pill:hover {
@@ -190,11 +201,10 @@
             background: #ECFDF5;
             border: 1px solid #A7F3D0;
             color: #065F46;
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            cursor: pointer;
+        }
+
+        .sync-pill:hover {
+            background: #D1FAE5;
         }
 
         /* BOTTOM NAVIGATION */
@@ -252,7 +262,7 @@
         main {
             max-width: 980px;
             margin: 14px auto;
-            padding: 0 14px;
+            padding: 0 12px;
         }
 
         .view-section { display: none; }
@@ -261,10 +271,10 @@
         /* CARDS */
         .card {
             background: var(--card-surface);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             border-radius: 16px;
-            padding: 18px;
+            padding: 16px;
             margin-bottom: 14px;
             box-shadow: var(--shadow-sm);
             border: 1px solid var(--border-subtle);
@@ -280,7 +290,7 @@
         }
 
         .card-title {
-            font-size: 1.05rem;
+            font-size: 1.04rem;
             font-weight: 800;
             color: var(--text-primary);
             display: flex;
@@ -289,66 +299,72 @@
             letter-spacing: -0.2px;
         }
 
-        /* STATUS FILTER BAR (OFFEN / WARTESTAND / ERLEDIGT) */
+        /* STATUS FILTER BAR (OFFEN / WARTESTAND / ERLEDIGT) - OHNE ZEILENUMBRUCH */
         .status-pills-bar {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 14px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 12px;
         }
 
         .status-pill-btn {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.90);
             border: 1px solid #CBD5E1;
             border-radius: 12px;
-            padding: 10px 8px;
+            padding: 9px 4px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 2px;
+            min-width: 0;
             transition: all 0.15s;
             box-shadow: var(--shadow-sm);
         }
 
         .status-pill-top {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
-            font-size: 0.84rem;
+            justify-content: center;
+            gap: 4px;
+            font-size: clamp(0.72rem, 2.9vw, 0.84rem);
             font-weight: 700;
             color: var(--text-primary);
+            white-space: nowrap;
+            line-height: 1.2;
         }
 
         .status-pill-sub {
-            font-size: 0.68rem;
+            font-size: 0.62rem;
             color: var(--text-muted);
             font-weight: 500;
+            white-space: nowrap;
+            line-height: 1.1;
         }
 
-        .dot-red { width: 9px; height: 9px; border-radius: 50%; background: var(--rubner-red); display: inline-block; }
-        .dot-amber { width: 9px; height: 9px; border-radius: 50%; background: var(--rubner-orange); display: inline-block; }
-        .dot-green { width: 9px; height: 9px; border-radius: 50%; background: var(--green-done); display: inline-block; }
+        .dot-red { width: 8px; height: 8px; border-radius: 50%; background: var(--rubner-red); display: inline-block; flex-shrink: 0; }
+        .dot-amber { width: 8px; height: 8px; border-radius: 50%; background: var(--rubner-orange); display: inline-block; flex-shrink: 0; }
+        .dot-green { width: 8px; height: 8px; border-radius: 50%; background: var(--green-done); display: inline-block; flex-shrink: 0; }
 
         .status-pill-btn.active-offen {
-            background: #FEF2F2;
+            background: rgba(254, 242, 242, 0.94);
             border: 1.5px solid var(--rubner-red);
         }
 
         .status-pill-btn.active-wartestand {
-            background: #FFFBEB;
+            background: rgba(255, 251, 235, 0.94);
             border: 1.5px solid var(--rubner-orange);
         }
 
         .status-pill-btn.active-erledigt {
-            background: #ECFDF5;
+            background: rgba(236, 253, 245, 0.94);
             border: 1.5px solid var(--green-done);
         }
 
         /* MODERNE AUFGABEN-KARTE */
         .task-card {
-            background: rgba(255, 255, 255, 0.95);
+            background: rgba(255, 255, 255, 0.90);
             border: 1px solid #E2E8F0;
             border-left: 4px solid var(--rubner-red);
             border-radius: 14px;
@@ -361,7 +377,7 @@
         .task-card.is-waiting {
             border-color: #FCD34D;
             border-left: 4px solid var(--rubner-orange);
-            background: rgba(255, 253, 245, 0.96);
+            background: rgba(255, 253, 245, 0.92);
         }
 
         .task-card.is-done {
@@ -424,7 +440,7 @@
         .task-card-note {
             margin-top: 8px;
             padding: 8px 10px;
-            background: #F8FAFC;
+            background: rgba(248, 250, 252, 0.92);
             border-radius: 8px;
             font-size: 0.82rem;
             color: #334155;
@@ -466,6 +482,7 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
+            white-space: nowrap;
             transition: all 0.15s;
         }
 
@@ -487,10 +504,10 @@
             color: #065F46;
         }
 
-        /* BUCH ANSICHT (EDITORIAL) */
+        /* BUCH ANSICHT */
         .book-day-bar {
             background: var(--card-surface);
-            backdrop-filter: blur(8px);
+            backdrop-filter: blur(6px);
             border: 1px solid var(--border-subtle);
             border-radius: 14px;
             padding: 12px 14px;
@@ -531,7 +548,7 @@
         }
 
         .cat-pill {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.90);
             border: 1px solid #CBD5E1;
             color: var(--text-secondary);
             padding: 6px 12px;
@@ -550,7 +567,7 @@
         }
 
         .book-note-card {
-            background: rgba(255, 255, 255, 0.95);
+            background: rgba(255, 255, 255, 0.90);
             border: 1px solid #E2E8F0;
             border-left: 4px solid var(--rubner-red);
             border-radius: 14px;
@@ -647,7 +664,7 @@
         }
 
         .search-box { margin-bottom: 10px; position: relative; }
-        .search-box input { padding-left: 36px; background-color: #FFFFFF; border: 1px solid #CBD5E1; font-weight: 500; }
+        .search-box input { padding-left: 36px; background-color: rgba(255, 255, 255, 0.94); border: 1px solid #CBD5E1; font-weight: 500; }
         .search-icon { position: absolute; left: 12px; top: 11px; font-size: 0.95rem; color: var(--text-muted); }
 
         .sort-box { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
@@ -681,6 +698,7 @@
             border: 1px solid #CBD5E1;
             border-radius: 9px;
             cursor: pointer;
+            white-space: nowrap;
         }
         .btn-secondary:hover { background-color: #F8FAFC; }
 
@@ -701,10 +719,10 @@
         .optional-field.open { display: block; }
 
         .leiter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
-        .leiter-card { background: rgba(255,255,255,0.95); border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s; box-shadow: var(--shadow-sm); }
+        .leiter-card { background: rgba(255,255,255,0.92); border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s; box-shadow: var(--shadow-sm); }
         .leiter-card:active { transform: scale(0.97); }
-        .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: rgba(254, 242, 242, 0.95); }
-        .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: rgba(255, 251, 235, 0.95); }
+        .leiter-card.has-tasks { border-color: var(--rubner-red); background-color: rgba(254, 242, 242, 0.94); }
+        .leiter-card.is-vacation { border-color: var(--rubner-orange); background-color: rgba(255, 251, 235, 0.94); }
 
         .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: white; display: inline-block; margin-top: 5px; }
         .badge-red { background-color: var(--rubner-red); }
@@ -766,7 +784,7 @@
 </head>
 <body>
 
-    <!-- GANZSEITIGES RUBNER R WASSERZEICHEN -->
+    <!-- GROSSES RUBNER-R IM HINTERGRUND -->
     <div class="rubner-bg-watermark" aria-hidden="true">
         <svg viewBox="0 0 600 760" xmlns="http://www.w3.org/2000/svg">
             <path d="M90 60 H335 C445 60 515 125 515 225 C515 305 468 362 392 382 L530 700 H392 L272 400 H205 V700 H90 Z M205 162 V302 H322 C372 302 402 274 402 232 C402 190 372 162 322 162 Z" fill="#B91C1C"/>
@@ -806,14 +824,14 @@
                 </div>
                 <div class="status-pills-bar">
                     <button type="button" class="status-pill-btn active-offen" onclick="switchTab('agenda'); setAgendaFilter('offen');">
-                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countStartOffen">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-red"></span><span>Offen (<span id="countStartOffen">0</span>)</span></span>
                     </button>
                     <button type="button" class="status-pill-btn active-wartestand" onclick="switchTab('agenda'); setAgendaFilter('wartestand');">
-                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countStartWartestand">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-amber"></span><span>Wartestand (<span id="countStartWartestand">0</span>)</span></span>
                         <span class="status-pill-sub">bis Datum optional</span>
                     </button>
                     <button type="button" class="status-pill-btn active-erledigt" onclick="switchTab('agenda'); setAgendaFilter('erledigt');">
-                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countStartErledigt">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-green"></span><span>Erledigt (<span id="countStartErledigt">0</span>)</span></span>
                     </button>
                 </div>
             </div>
@@ -853,7 +871,7 @@
             </div>
         </section>
 
-        <!-- BUCH (ALLGEMEINAGENDA OHNE AUFTRAG) -->
+        <!-- BUCH -->
         <section id="sec-buch" class="view-section">
             <div class="book-day-bar">
                 <div class="book-day-controls">
@@ -960,14 +978,14 @@
 
                 <div class="status-pills-bar">
                     <button type="button" class="status-pill-btn active-offen" id="btnFilterAgendaOffen" onclick="setAgendaFilter('offen')">
-                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countAgendaOffen">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-red"></span><span>Offen (<span id="countAgendaOffen">0</span>)</span></span>
                     </button>
-                    <button type="button" class="status-pill-btn" id="btnFilterAgendaWartestand" id="btnFilterAgendaWartestand" onclick="setAgendaFilter('wartestand')">
-                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countAgendaWartestand">0</span>)</span>
+                    <button type="button" class="status-pill-btn" id="btnFilterAgendaWartestand" onclick="setAgendaFilter('wartestand')">
+                        <span class="status-pill-top"><span class="dot-amber"></span><span>Wartestand (<span id="countAgendaWartestand">0</span>)</span></span>
                         <span class="status-pill-sub">bis Datum optional</span>
                     </button>
                     <button type="button" class="status-pill-btn" id="btnFilterAgendaErledigt" onclick="setAgendaFilter('erledigt')">
-                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countAgendaErledigt">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-green"></span><span>Erledigt (<span id="countAgendaErledigt">0</span>)</span></span>
                     </button>
                 </div>
 
@@ -1061,14 +1079,14 @@
 
                 <div class="status-pills-bar">
                     <button type="button" class="status-pill-btn active-offen" id="btnFilterReklOffen" onclick="setReklFilter('offen')">
-                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countReklOffen">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-red"></span><span>Offen (<span id="countReklOffen">0</span>)</span></span>
                     </button>
                     <button type="button" class="status-pill-btn" id="btnFilterReklWartestand" onclick="setReklFilter('wartestand')">
-                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countReklWartestand">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-amber"></span><span>Wartestand (<span id="countReklWartestand">0</span>)</span></span>
                         <span class="status-pill-sub">bis Datum optional</span>
                     </button>
                     <button type="button" class="status-pill-btn" id="btnFilterReklErledigt" onclick="setReklFilter('erledigt')">
-                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countReklErledigt">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-green"></span><span>Erledigt (<span id="countReklErledigt">0</span>)</span></span>
                     </button>
                 </div>
 
@@ -1246,13 +1264,13 @@
                 </div>
                 <div class="status-pills-bar">
                     <button type="button" class="status-pill-btn active-offen" id="btnFilterLeiterOffen" onclick="setLeiterFilter('offen')">
-                        <span class="status-pill-top"><span class="dot-red"></span> Offen (<span id="countLeiterOffen">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-red"></span><span>Offen (<span id="countLeiterOffen">0</span>)</span></span>
                     </button>
                     <button type="button" class="status-pill-btn" id="btnFilterLeiterWartestand" onclick="setLeiterFilter('wartestand')">
-                        <span class="status-pill-top"><span class="dot-amber"></span> Wartestand (<span id="countLeiterWartestand">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-amber"></span><span>Wartestand (<span id="countLeiterWartestand">0</span>)</span></span>
                     </button>
                     <button type="button" class="status-pill-btn" id="btnFilterLeiterErledigt" onclick="setLeiterFilter('erledigt')">
-                        <span class="status-pill-top"><span class="dot-green"></span> Erledigt (<span id="countLeiterErledigt">0</span>)</span>
+                        <span class="status-pill-top"><span class="dot-green"></span><span>Erledigt (<span id="countLeiterErledigt">0</span>)</span></span>
                     </button>
                 </div>
                 <div class="sort-box">
@@ -1570,7 +1588,6 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
-        // --- WARTESTAND-LOGIK & AUTOMATISCHE RÜCKKEHR ---
         function expireDueWaitingTasks() {
             const today = getTodayIsoDate();
             let changedIds = [];
@@ -1733,7 +1750,6 @@
         let mailFileName = "";
         let currentCalDate = new Date();
 
-        // --- ALLGEMEIN-BUCH ---
         function normalizeJournalMap(rawJournal) {
             if (!rawJournal || typeof rawJournal !== "object") return {};
             const result = {};
@@ -1917,7 +1933,6 @@
             }
         }
 
-        // --- FOTO & OCR ---
         function triggerPhotoPicker(inputId) {
             const input = document.getElementById(inputId);
             if (input) {
