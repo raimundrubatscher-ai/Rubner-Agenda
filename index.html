@@ -299,7 +299,7 @@
             letter-spacing: -0.2px;
         }
 
-        /* STATUS FILTER BAR (OFFEN / WARTESTAND / ERLEDIGT) - OHNE ZEILENUMBRUCH */
+        /* STATUS FILTER BAR (OFFEN / WARTESTAND / ERLEDIGT) */
         .status-pills-bar {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -585,6 +585,84 @@
             color: #065F46;
         }
 
+        /* MEHRFACH-DATEIEN VORSCHAU & GALERIE */
+        .attachments-gallery {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+            align-items: flex-start;
+        }
+
+        .attachment-thumb-wrap {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 9px;
+            padding: 4px;
+            max-width: 120px;
+        }
+
+        .attachment-thumb-img {
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            display: block;
+        }
+
+        .attachment-pdf-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 108px;
+            height: 96px;
+            background: #FEF2F2;
+            border-radius: 6px;
+            padding: 6px;
+            text-align: center;
+            text-decoration: none;
+            color: var(--rubner-red);
+            font-weight: 700;
+            font-size: 0.74rem;
+            gap: 4px;
+        }
+
+        .attachment-caption {
+            font-size: 0.66rem;
+            color: var(--text-muted);
+            max-width: 96px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-top: 3px;
+        }
+
+        .attachment-remove-btn {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #DC2626;
+            color: #FFFFFF;
+            border: 2px solid #FFFFFF;
+            font-size: 0.74rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            line-height: 1;
+        }
+
         /* BUCH ANSICHT */
         .book-day-bar {
             background: var(--card-surface);
@@ -783,8 +861,16 @@
         }
         .btn-secondary:hover { background-color: #F8FAFC; }
 
-        .btn-photo { background-color: #0F766E; color: white; border: none; padding: 10px 14px; border-radius: 9px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.88rem; margin-bottom: 6px; }
-        .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 7px 11px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.8rem; margin-top: 6px; }
+        .photo-btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .btn-photo { background-color: #0F766E; color: white; border: none; padding: 10px 10px; border-radius: 9px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.82rem; }
+        .btn-photo.files-btn { background-color: #1E293B; }
+        .btn-photo-delete { background-color: #DC2626; color: white; border: none; padding: 7px 11px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.78rem; margin-top: 8px; }
         .btn-toggle { background-color: #F8FAFC; color: var(--text-secondary); border: 1px dashed #94A3B8; width: 100%; padding: 9px 12px; font-weight: 700; font-size: 0.82rem; border-radius: 9px; cursor: pointer; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
         .btn-mail { background-color: #059669; color: white; padding: 11px 16px; font-size: 0.92rem; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; border: none; cursor: pointer; width: 100%; text-align: center; }
         .btn-danger { background-color: #DC2626; color: white; width: auto; padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
@@ -811,7 +897,7 @@
         .badge-orange { background-color: var(--rubner-orange); }
 
         .img-preview { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 8px; object-fit: cover; border: 1px solid #E2E8F0; cursor: pointer; }
-        .pdf-link { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: 700; font-size: 0.8rem; border: 1px solid #CBD5E1; }
+        .pdf-link { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: #F1F5F9; border-radius: 8px; text-decoration: none; color: var(--rubner-red); font-weight: 700; font-size: 0.78rem; border: 1px solid #CBD5E1; }
 
         /* MODALS */
         .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(4px); z-index: 2000; padding: 15px; overflow-y: auto; }
@@ -1055,12 +1141,16 @@
                     </div>
 
                     <div class="form-group photo-box">
-                        <label>📷 Foto für Auftrag / Kunde & Auftragsnummer:</label>
-                        <button type="button" class="btn-photo" onclick="triggerPhotoPicker('taskFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
-                        <input type="file" id="taskFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'new')">
+                        <label>📷 Fotos & PDFs anhängen (mehrere möglich):</label>
+                        <div class="photo-btn-row">
+                            <button type="button" class="btn-photo" onclick="triggerPhotoPicker('taskCameraFile')">📷 Foto aufnehmen</button>
+                            <button type="button" class="btn-photo files-btn" onclick="triggerPhotoPicker('taskMultiFiles')">📎 Fotos / PDFs wählen</button>
+                        </div>
+                        <input type="file" id="taskCameraFile" accept="image/*" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'new')">
+                        <input type="file" id="taskMultiFiles" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleFileUpload(event, 'new')">
                         <div id="filePreview"></div>
                         <div id="newDeletePhotoWrap" style="display:none;">
-                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('new')">🗑️ Foto löschen</button>
+                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('new')">🗑️ Alle Anhänge löschen</button>
                         </div>
                         <div id="newOcrStatus" style="font-size: 0.8rem; font-weight: 700; margin-top: 6px;"></div>
                         <div id="newOcrRawText" class="ocr-raw-box"></div>
@@ -1166,12 +1256,16 @@
                     </div>
 
                     <div class="form-group photo-box">
-                        <label>📷 Foto für Kunde/Kommission & Auftragsnummer:</label>
-                        <button type="button" class="btn-photo" onclick="triggerPhotoPicker('reklFile')">📷 Foto aufnehmen & Auftrag ausfüllen</button>
-                        <input type="file" id="reklFile" accept="image/*,application/pdf" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'rekl')">
+                        <label>📷 Fotos & PDFs anhängen (mehrere möglich):</label>
+                        <div class="photo-btn-row">
+                            <button type="button" class="btn-photo" onclick="triggerPhotoPicker('reklCameraFile')">📷 Foto aufnehmen</button>
+                            <button type="button" class="btn-photo files-btn" onclick="triggerPhotoPicker('reklMultiFiles')">📎 Fotos / PDFs wählen</button>
+                        </div>
+                        <input type="file" id="reklCameraFile" accept="image/*" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'rekl')">
+                        <input type="file" id="reklMultiFiles" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleFileUpload(event, 'rekl')">
                         <div id="reklFilePreview"></div>
                         <div id="reklDeletePhotoWrap" style="display:none;">
-                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('rekl')">🗑️ Foto löschen</button>
+                            <button type="button" class="btn-photo-delete" onclick="deleteUploadedPhoto('rekl')">🗑️ Alle Anhänge löschen</button>
                         </div>
                         <div id="reklOcrStatus" style="font-size: 0.8rem; font-weight: 700; margin-top: 6px;"></div>
                         <div id="reklOcrRawText" class="ocr-raw-box"></div>
@@ -1609,7 +1703,16 @@
                     </div>
                 </div>
             </div>
-            <div class="form-group"><label>Foto oder PDF ändern / hinzufügen:</label><input type="file" id="editTaskFile" accept="image/*,application/pdf" onchange="handleFileUpload(event, 'edit')"><div id="editFilePreview"></div></div>
+            <div class="form-group photo-box">
+                <label>📷 Fotos & PDFs verwalten / weitere hinzufügen:</label>
+                <div class="photo-btn-row">
+                    <button type="button" class="btn-photo" onclick="triggerPhotoPicker('editCameraFile')">📷 Foto aufnehmen</button>
+                    <button type="button" class="btn-photo files-btn" onclick="triggerPhotoPicker('editMultiFiles')">📎 Fotos / PDFs wählen</button>
+                </div>
+                <input type="file" id="editCameraFile" accept="image/*" capture="environment" style="display:none;" onchange="handleFileUpload(event, 'edit')">
+                <input type="file" id="editMultiFiles" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleFileUpload(event, 'edit')">
+                <div id="editFilePreview"></div>
+            </div>
             <div style="display: flex; gap: 10px; margin-top: 15px;">
                 <button class="btn" onclick="saveTaskEdit()">Änderungen speichern</button>
                 <button class="btn-danger" onclick="deleteTask()">Löschen</button>
@@ -1708,6 +1811,20 @@
             if (prio === 'dringend') return 3;
             if (prio === 'hoch') return 2;
             return 1;
+        }
+
+        function getTaskAttachments(task) {
+            if (!task) return [];
+            const list = [];
+            if (Array.isArray(task.attachments)) {
+                task.attachments.forEach(item => {
+                    if (item && item.data) list.push(item);
+                });
+            }
+            if (list.length === 0 && task.fileData && task.fileData.data) {
+                list.push(task.fileData);
+            }
+            return list;
         }
 
         function normalizeLookupKey(val) {
@@ -1990,9 +2107,9 @@
         let reklFilterState = 'offen';
         let leiterFilterState = 'offen';
 
-        let newFileData = { type: '', data: '', name: '' };
-        let reklFileData = { type: '', data: '', name: '' };
-        let editFileData = { type: '', data: '', name: '' };
+        let newAttachments = [];
+        let reklAttachments = [];
+        let editAttachments = [];
         let currentSelectedLeiter = null;
         let mailFileName = "";
         let currentCalDate = new Date();
@@ -2195,31 +2312,95 @@
             if (wrap) wrap.style.display = visible ? 'block' : 'none';
         }
 
+        function getAttachmentListByMode(mode) {
+            if (mode === 'new') return newAttachments;
+            if (mode === 'rekl') return reklAttachments;
+            return editAttachments;
+        }
+
+        function renderAttachmentListPreview(mode) {
+            const list = getAttachmentListByMode(mode);
+            const containerId = mode === 'new' ? 'filePreview' : (mode === 'rekl' ? 'reklFilePreview' : 'editFilePreview');
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            setDeletePhotoButtonVisible(mode, list.length > 0);
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const countLabel = list.length === 1 ? '1 Anhang' : `${list.length} Anhänge`;
+            const itemsHtml = list.map((item, idx) => {
+                const safeName = (item.name || (item.type === 'pdf' ? 'Dokument.pdf' : 'Foto')).replace(/"/g, '&quot;');
+                if (item.type === 'pdf') {
+                    return `
+                        <div class="attachment-thumb-wrap">
+                            <button type="button" class="attachment-remove-btn" onclick="removeAttachmentAt('${mode}', ${idx})" title="Entfernen">×</button>
+                            <a href="${item.data}" target="_blank" class="attachment-pdf-card">
+                                <span style="font-size:1.5rem;">📄</span>
+                                <span>PDF öffnen</span>
+                            </a>
+                            <span class="attachment-caption" title="${safeName}">${safeName}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="attachment-thumb-wrap">
+                        <button type="button" class="attachment-remove-btn" onclick="removeAttachmentAt('${mode}', ${idx})" title="Entfernen">×</button>
+                        <img src="${item.data}" class="attachment-thumb-img" onclick="openFullscreenImage('${item.data}')" alt="${safeName}">
+                        <span class="attachment-caption" title="${safeName}">${safeName}</span>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div style="margin-top:8px; font-weight:700; font-size:0.78rem;">📎 ${countLabel} angehängt:</div>
+                <div class="attachments-gallery">${itemsHtml}</div>
+            `;
+        }
+
+        function removeAttachmentAt(mode, idx) {
+            const list = getAttachmentListByMode(mode);
+            if (idx >= 0 && idx < list.length) {
+                list.splice(idx, 1);
+            }
+            renderAttachmentListPreview(mode);
+            if (list.length === 0) {
+                if (mode === 'new') {
+                    document.getElementById('newOcrStatus').innerHTML = '';
+                    document.getElementById('newOcrRawText').innerText = '';
+                    document.getElementById('newOcrRawText').style.display = 'none';
+                } else if (mode === 'rekl') {
+                    document.getElementById('reklOcrStatus').innerHTML = '';
+                    document.getElementById('reklOcrRawText').innerText = '';
+                    document.getElementById('reklOcrRawText').style.display = 'none';
+                }
+            }
+        }
+
         function deleteUploadedPhoto(mode) {
             if (mode === 'new') {
-                newFileData = { type: '', data: '', name: '' };
-                const input = document.getElementById('taskFile');
-                if (input) input.value = '';
-                document.getElementById('filePreview').innerHTML = '';
+                newAttachments = [];
+                ['taskCameraFile', 'taskMultiFiles'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                renderAttachmentListPreview('new');
                 document.getElementById('newOcrStatus').innerHTML = '';
                 document.getElementById('newOcrRawText').innerText = '';
                 document.getElementById('newOcrRawText').style.display = 'none';
                 document.getElementById('taskAuftrag').value = '';
                 document.getElementById('taskAuftragsnummer').value = '';
                 updateDuplicateSuggestions('agenda');
-                setDeletePhotoButtonVisible('new', false);
             } else if (mode === 'rekl') {
-                reklFileData = { type: '', data: '', name: '' };
-                const input = document.getElementById('reklFile');
-                if (input) input.value = '';
-                document.getElementById('reklFilePreview').innerHTML = '';
+                reklAttachments = [];
+                ['reklCameraFile', 'reklMultiFiles'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                renderAttachmentListPreview('rekl');
                 document.getElementById('reklOcrStatus').innerHTML = '';
                 document.getElementById('reklOcrRawText').innerText = '';
                 document.getElementById('reklOcrRawText').style.display = 'none';
                 document.getElementById('reklAuftrag').value = '';
                 document.getElementById('reklNummer').value = '';
                 updateDuplicateSuggestions('rekl');
-                setDeletePhotoButtonVisible('rekl', false);
             }
         }
 
@@ -2284,17 +2465,25 @@
 
         function applyParsedOrderToForm(parsed, mode) {
             if (mode === 'new') {
-                if (parsed.auftragKunde) document.getElementById('taskAuftrag').value = parsed.auftragKunde;
-                if (parsed.auftragsnummer) document.getElementById('taskAuftragsnummer').value = parsed.auftragsnummer;
+                if (parsed.auftragKunde && !document.getElementById('taskAuftrag').value.trim()) {
+                    document.getElementById('taskAuftrag').value = parsed.auftragKunde;
+                }
+                if (parsed.auftragsnummer && !document.getElementById('taskAuftragsnummer').value.trim()) {
+                    document.getElementById('taskAuftragsnummer').value = parsed.auftragsnummer;
+                }
                 updateDuplicateSuggestions('agenda');
             } else if (mode === 'rekl') {
-                if (parsed.auftragKunde) document.getElementById('reklAuftrag').value = parsed.auftragKunde;
-                if (parsed.auftragsnummer) document.getElementById('reklNummer').value = parsed.auftragsnummer;
+                if (parsed.auftragKunde && !document.getElementById('reklAuftrag').value.trim()) {
+                    document.getElementById('reklAuftrag').value = parsed.auftragKunde;
+                }
+                if (parsed.auftragsnummer && !document.getElementById('reklNummer').value.trim()) {
+                    document.getElementById('reklNummer').value = parsed.auftragsnummer;
+                }
                 updateDuplicateSuggestions('rekl');
             }
         }
 
-        function createRotatedDataUrl(img, angleDeg, maxDim = 1500) {
+        function createRotatedDataUrl(img, angleDeg, maxDim = 950, quality = 0.78) {
             const rad = (angleDeg * Math.PI) / 180;
             const sin = Math.abs(Math.sin(rad));
             const cos = Math.abs(Math.cos(rad));
@@ -2313,14 +2502,15 @@
             ctx.rotate(rad);
             ctx.drawImage(img, -(img.width * scale) / 2, -(img.height * scale) / 2, img.width * scale, img.height * scale);
             ctx.restore();
-            return canvas.toDataURL('image/jpeg', 0.88);
+            return canvas.toDataURL('image/jpeg', quality);
         }
 
         function runOcrOnImage(imgElement, savedDataUrl, mode) {
-            const statusId = mode === 'new' ? 'newOcrStatus' : (mode === 'rekl' ? 'reklOcrStatus' : null);
-            const rawBoxId = mode === 'new' ? 'newOcrRawText' : (mode === 'rekl' ? 'reklOcrRawText' : null);
-            const statusEl = statusId ? document.getElementById(statusId) : null;
-            const rawBox = rawBoxId ? document.getElementById(rawBoxId) : null;
+            if (mode !== 'new' && mode !== 'rekl') return;
+            const statusId = mode === 'new' ? 'newOcrStatus' : 'reklOcrStatus';
+            const rawBoxId = mode === 'new' ? 'newOcrRawText' : 'reklOcrRawText';
+            const statusEl = document.getElementById(statusId);
+            const rawBox = document.getElementById(rawBoxId);
 
             if (!savedDataUrl || !window.Tesseract || typeof window.Tesseract.recognize !== 'function') return;
 
@@ -2328,7 +2518,7 @@
             if (rawBox) { rawBox.style.display = 'block'; rawBox.innerText = "Texterkennung läuft..."; }
 
             const candidates = imgElement
-                ? [createRotatedDataUrl(imgElement, 270), savedDataUrl, createRotatedDataUrl(imgElement, 90)]
+                ? [createRotatedDataUrl(imgElement, 270, 1400, 0.85), savedDataUrl, createRotatedDataUrl(imgElement, 90, 1400, 0.85)]
                 : [savedDataUrl];
 
             const tryCandidate = (idx) => {
@@ -2346,8 +2536,8 @@
                             if (rawBox) rawBox.innerText = rawText || "(Kein lesbarer Text erkannt)";
                             if (statusEl) {
                                 statusEl.innerText = (parsed.auftragKunde || parsed.auftragsnummer)
-                                    ? `✅ Eingefüllt: ${parsed.auftragKunde || ''} ${parsed.auftragsnummer ? '| Nr.: ' + parsed.auftragsnummer : ''}`
-                                    : "⚠️ Bitte Auftrag/Nummer oben direkt eintragen.";
+                                    ? `✅ Erkannt: ${parsed.auftragKunde || ''} ${parsed.auftragsnummer ? '| Nr.: ' + parsed.auftragsnummer : ''}`
+                                    : "ℹ️ Foto(s) angehängt.";
                             }
                         } else {
                             tryCandidate(idx + 1);
@@ -2524,7 +2714,7 @@
                 localStorage.setItem('rubner_soccher_bases', JSON.stringify(soccherBases));
                 localStorage.setItem('rubner_soccher_notes', JSON.stringify(soccherNotes));
             } catch (e) {
-                alert("Speicherwarnung: Die Daten sind zu groß.");
+                alert("Speicherwarnung: Zu viele/große Dateien im lokalen Speicher.");
             }
             renderAll();
             
@@ -3306,47 +3496,44 @@
         }
 
         function handleFileUpload(e, mode) {
-            const file = e.target.files[0]; if (!file) return;
-            if (file.type === 'application/pdf') {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const target = { type: 'pdf', data: ev.target.result, name: file.name };
-                    applyFileData(target, mode, file.name);
-                };
-                reader.readAsDataURL(file);
-            } else {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const savedDataUrl = createRotatedDataUrl(img, 0, 1100);
-                        const target = { type: 'image', data: savedDataUrl, name: file.name };
-                        applyFileData(target, mode, file.name);
-                        runOcrOnImage(img, savedDataUrl, mode);
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            const list = getAttachmentListByMode(mode);
+            let ocrTriggered = false;
+
+            files.forEach(file => {
+                if (file.type === 'application/pdf') {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        list.push({ type: 'pdf', data: ev.target.result, name: file.name });
+                        renderAttachmentListPreview(mode);
                     };
-                    img.src = ev.target.result;
-                };
-                reader.readAsDataURL(file);
-            }
-        }
+                    reader.readAsDataURL(file);
+                } else if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const savedDataUrl = createRotatedDataUrl(img, 0, 950, 0.78);
+                            list.push({ type: 'image', data: savedDataUrl, name: file.name });
+                            renderAttachmentListPreview(mode);
 
-        function applyFileData(target, mode, fileName) {
-            const previewHtml = target.type === 'image'
-                ? `<div>Datei geladen: <strong>${fileName}</strong></div><img src="${target.data}" class="img-preview" onclick="openFullscreenImage('${target.data}')">`
-                : `Datei geladen: <strong>${fileName}</strong>`;
-
-            if (mode === 'new') { 
-                newFileData = target; 
-                document.getElementById('filePreview').innerHTML = previewHtml;
-                setDeletePhotoButtonVisible('new', true);
-            } else if (mode === 'rekl') { 
-                reklFileData = target; 
-                document.getElementById('reklFilePreview').innerHTML = previewHtml;
-                setDeletePhotoButtonVisible('rekl', true);
-            } else { 
-                editFileData = target; 
-                document.getElementById('editFilePreview').innerHTML = previewHtml; 
-            }
+                            if (!ocrTriggered && (mode === 'new' || mode === 'rekl')) {
+                                const hasOrderAlready = mode === 'new'
+                                    ? (document.getElementById('taskAuftrag').value.trim() && document.getElementById('taskAuftragsnummer').value.trim())
+                                    : (document.getElementById('reklAuftrag').value.trim() && document.getElementById('reklNummer').value.trim());
+                                if (!hasOrderAlready) {
+                                    ocrTriggered = true;
+                                    runOcrOnImage(img, savedDataUrl, mode);
+                                }
+                            }
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
         }
 
         function handleMailFile(e) { mailFileName = e.target.files[0]?.name || ""; document.getElementById('mailFilePreview').innerHTML = mailFileName ? `Datei: ${mailFileName}` : ''; updateMailtoLink(); }
@@ -3387,6 +3574,7 @@
             if (!text && !auftrag) return alert("Bitte Auftrag oder Beschreibung eingeben!");
             const leiterVal = document.getElementById('taskLeiter').value || '-';
             const priorityVal = document.getElementById('taskPriority').value || 'normal';
+            const attachmentsCopy = newAttachments.map(a => ({ ...a }));
             
             const newTask = {
                 id: 'task_' + Date.now(), isReklamation: false,
@@ -3397,7 +3585,8 @@
                 antwortLeiter: document.getElementById('taskAntwortLeiter').value,
                 problem: document.getElementById('taskProblem').value,
                 sketch: getSketchData('canvasAgenda'),
-                fileData: newFileData.data ? { ...newFileData } : null,
+                attachments: attachmentsCopy,
+                fileData: attachmentsCopy.length > 0 ? { ...attachmentsCopy[0] } : null,
                 status: 'offen',
                 waitUntil: '',
                 done: false,
@@ -3410,10 +3599,11 @@
             document.getElementById('taskText').value = ''; document.getElementById('taskDetails').value = '';
             document.getElementById('taskAntwortLeiter').value = ''; document.getElementById('taskProblem').value = '';
             document.getElementById('taskPriority').value = 'normal';
-            document.getElementById('filePreview').innerHTML = ''; document.getElementById('newOcrStatus').innerHTML = '';
+            newAttachments = [];
+            renderAttachmentListPreview('new');
+            document.getElementById('newOcrStatus').innerHTML = '';
             document.getElementById('newOcrRawText').style.display = 'none';
-            setDeletePhotoButtonVisible('new', false);
-            clearSketch('canvasAgenda'); newFileData = { type: '', data: '', name: '' };
+            clearSketch('canvasAgenda');
             document.getElementById('newAgendaFormWrap').classList.remove('open');
             refreshAllDuplicateSuggestions();
         }
@@ -3424,6 +3614,7 @@
             if (!titel && !auftrag) { if (alertUser) alert("Bitte mindestens Beschreibung eingeben!"); return null; }
             const leiterVal = document.getElementById('reklLeiter').value || 'Daniel';
             const priorityVal = document.getElementById('reklPriority').value || 'normal';
+            const attachmentsCopy = reklAttachments.map(a => ({ ...a }));
 
             const t = {
                 id: 'task_' + Date.now(), isReklamation: true, reklType: document.getElementById('reklType').value,
@@ -3433,7 +3624,8 @@
                 details: document.getElementById('reklDetails').value,
                 antwortLeiter: '', problem: '',
                 sketch: getSketchData('canvasRekl'),
-                fileData: reklFileData.data ? { ...reklFileData } : null,
+                attachments: attachmentsCopy,
+                fileData: attachmentsCopy.length > 0 ? { ...attachmentsCopy[0] } : null,
                 status: 'offen',
                 waitUntil: '',
                 done: false,
@@ -3445,10 +3637,11 @@
             document.getElementById('reklAuftrag').value = ''; document.getElementById('reklNummer').value = '';
             document.getElementById('reklTitel').value = ''; document.getElementById('reklDetails').value = '';
             document.getElementById('reklPriority').value = 'normal';
-            document.getElementById('reklFilePreview').innerHTML = ''; document.getElementById('reklOcrStatus').innerHTML = '';
+            reklAttachments = [];
+            renderAttachmentListPreview('rekl');
+            document.getElementById('reklOcrStatus').innerHTML = '';
             document.getElementById('reklOcrRawText').style.display = 'none';
-            setDeletePhotoButtonVisible('rekl', false);
-            clearSketch('canvasRekl'); reklFileData = { type: '', data: '', name: '' };
+            clearSketch('canvasRekl');
             document.getElementById('newReklFormWrap').classList.remove('open');
             refreshAllDuplicateSuggestions();
             return t;
@@ -3537,6 +3730,46 @@
             list.innerHTML = filtered.length === 0 ? "<p style='color:var(--text-muted); font-size:0.88rem;'>Keine Reklamationen in dieser Ansicht.</p>" : sortTaskList(filtered, document.getElementById('reklSortSelect').value).map(renderTaskRowHTML).join('');
         }
 
+        function renderTaskAttachmentsHTML(t) {
+            const attachments = getTaskAttachments(t);
+            const hasSketch = Boolean(t.sketch);
+            if (attachments.length === 0 && !hasSketch) return '';
+
+            let html = `<div class="attachments-gallery">`;
+            if (hasSketch) {
+                html += `
+                    <div class="attachment-thumb-wrap">
+                        <img src="${t.sketch}" class="attachment-thumb-img" onclick="openFullscreenImage('${t.sketch}')" alt="Skizze">
+                        <span class="attachment-caption">✏️ Skizze</span>
+                    </div>
+                `;
+            }
+            attachments.forEach((att, idx) => {
+                const label = att.name || (att.type === 'pdf' ? `PDF ${idx + 1}` : `Foto ${idx + 1}`);
+                const safeLabel = label.replace(/"/g, '&quot;');
+                if (att.type === 'pdf') {
+                    html += `
+                        <div class="attachment-thumb-wrap">
+                            <a href="${att.data}" target="_blank" class="attachment-pdf-card">
+                                <span style="font-size:1.5rem;">📄</span>
+                                <span>PDF öffnen</span>
+                            </a>
+                            <span class="attachment-caption" title="${safeLabel}">${safeLabel}</span>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="attachment-thumb-wrap">
+                            <img src="${att.data}" class="attachment-thumb-img" onclick="openFullscreenImage('${att.data}')" alt="${safeLabel}">
+                            <span class="attachment-caption" title="${safeLabel}">${safeLabel}</span>
+                        </div>
+                    `;
+                }
+            });
+            html += `</div>`;
+            return html;
+        }
+
         function renderTaskRowHTML(t) {
             const effStatus = getEffectiveTaskStatus(t);
             const prio = t.priority || 'normal';
@@ -3575,8 +3808,7 @@
             if (t.antwortLeiter) noteLines.push(`<strong>Antwort:</strong> ${t.antwortLeiter}`);
             if (t.problem) noteLines.push(`<span style="color:var(--rubner-red);"><strong>Problem:</strong> ${t.problem}</span>`);
 
-            let fileHTML = t.fileData?.data ? (t.fileData.type === 'pdf' ? `<a href="${t.fileData.data}" target="_blank" class="pdf-link">📄 PDF öffnen</a>` : `<img src="${t.fileData.data}" class="img-preview" onclick="openFullscreenImage('${t.fileData.data}')">`) : '';
-            let sketchHTML = t.sketch ? `<div><img src="${t.sketch}" class="img-preview" onclick="openFullscreenImage('${t.sketch}')"></div>` : '';
+            let mediaHTML = renderTaskAttachmentsHTML(t);
 
             let primaryBtn = effStatus === 'wartestand'
                 ? `<button type="button" class="icon-btn done-btn" onclick="returnFromWaitToOpen('${t.id}')" title="Wieder auf Offen">▶ Offen</button>`
@@ -3600,7 +3832,7 @@
                     </div>
                     ${metaParts.length > 0 ? `<div class="task-card-meta">${metaParts.join(' &nbsp;|&nbsp; ')}</div>` : ''}
                     ${noteLines.length > 0 ? `<div class="task-card-note">${noteLines.join('<br>')}</div>` : ''}
-                    ${sketchHTML}${fileHTML}
+                    ${mediaHTML}
                     <div class="task-card-footer">
                         <span class="task-card-date">${t.createdAt || ''}</span>
                         <div class="task-card-actions">
@@ -3632,8 +3864,8 @@
             document.getElementById('editTaskWaitUntil').value = effStatus === 'wartestand' ? (t.waitUntil || '') : '';
             toggleEditWaitDate();
             
-            editFileData = t.fileData ? { ...t.fileData } : { type: '', data: '', name: '' };
-            document.getElementById('editFilePreview').innerHTML = editFileData.name ? `Aktuelle Datei: ${editFileData.name}` : '';
+            editAttachments = getTaskAttachments(t).map(a => ({ ...a }));
+            renderAttachmentListPreview('edit');
 
             setTimeout(() => { initCanvas('canvasEdit'); loadSketchData('canvasEdit', t.sketch); }, 50);
             document.getElementById('editModal').style.display = 'block';
@@ -3657,6 +3889,7 @@
                 isDone = false;
             }
 
+            const attachmentsCopy = editAttachments.map(a => ({ ...a }));
             const updatedAt = getFormattedTimestamp();
             const patchedFields = {
                 auftrag: document.getElementById('editTaskAuftrag').value,
@@ -3671,7 +3904,8 @@
                 waitUntil: waitUntil,
                 done: isDone,
                 sketch: getSketchData('canvasEdit') || existing.sketch || null,
-                fileData: editFileData.data ? { ...editFileData } : (existing.fileData || null),
+                attachments: attachmentsCopy,
+                fileData: attachmentsCopy.length > 0 ? { ...attachmentsCopy[0] } : null,
                 updatedAt: updatedAt,
                 createdAt: existing.createdAt || updatedAt
             };
