@@ -1800,12 +1800,90 @@
             currentUserCode = prompt("Bitte Profil-Code eingeben (z.B. raimund, daniel, fabian):", "raimund");
             if (!currentUserCode) currentUserCode = "default";
             currentUserCode = currentUserCode.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
-            localStorage.setItem('agenda_user_code', currentUserCode);
+            try { localStorage.setItem('agenda_user_code', currentUserCode); } catch (e) {}
         }
 
         let isApplyingRemoteData = false;
         let realtimeUnsubscribe = null;
         let pendingLocalTaskUpdates = {};
+
+        /* INDEXED-DB FÜR GROSSE AUFGABEN-DATEN (FOTOS & PDFS) */
+        const IDB_NAME = 'RubnerAgendaDB';
+        const IDB_STORE = 'user_tasks';
+        let idbPromise = null;
+
+        function openTasksDB() {
+            if (idbPromise) return idbPromise;
+            idbPromise = new Promise((resolve) => {
+                if (!('indexedDB' in window)) {
+                    resolve(null);
+                    return;
+                }
+                try {
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE, { keyPath: 'userCode' });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+            return idbPromise;
+        }
+
+        function saveTasksToIDB(userCode, taskList) {
+            return openTasksDB().then((db) => {
+                if (!db) return;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = db.transaction(IDB_STORE, 'readwrite');
+                        const store = tx.objectStore(IDB_STORE);
+                        store.put({ userCode, tasks: Array.isArray(taskList) ? taskList : [] });
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => resolve();
+                    } catch (e) {
+                        resolve();
+                    }
+                });
+            });
+        }
+
+        function loadTasksFromIDB(userCode) {
+            return openTasksDB().then((db) => {
+                if (!db) return null;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = db.transaction(IDB_STORE, 'readonly');
+                        const store = tx.objectStore(IDB_STORE);
+                        const req = store.get(userCode);
+                        req.onsuccess = () => {
+                            if (req.result && Array.isArray(req.result.tasks)) {
+                                resolve(req.result.tasks);
+                            } else {
+                                resolve(null);
+                            }
+                        };
+                        req.onerror = () => resolve(null);
+                    } catch (e) {
+                        resolve(null);
+                    }
+                });
+            });
+        }
+
+        function safeLocalStorageSet(key, valueStr) {
+            try {
+                localStorage.setItem(key, valueStr);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
 
         function getPriorityWeight(prio) {
             if (prio === 'dringend') return 3;
@@ -1964,9 +2042,8 @@
                 return t;
             });
             if (changedIds.length > 0) {
-                try {
-                    localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
-                } catch (e) {}
+                saveTasksToIDB(currentUserCode, tasks);
+                safeLocalStorageSet('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
                 changedIds.forEach(item => {
                     patchTaskFieldsInCloud(item.id, { status: 'offen', waitUntil: '', updatedAt: item.updatedAt });
                 });
@@ -2078,7 +2155,7 @@
             let newCode = prompt("Neuen Profil / Agenda Code eingeben:", currentUserCode);
             if (newCode && newCode.trim() !== '') {
                 currentUserCode = newCode.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
-                localStorage.setItem('agenda_user_code', currentUserCode);
+                safeLocalStorageSet('agenda_user_code', currentUserCode);
                 document.getElementById('userCodeDisplay').innerText = currentUserCode;
                 loadLocalData();
                 setupRealtimeSync();
@@ -2556,12 +2633,6 @@
         }
 
         function loadLocalData() {
-            const localData = localStorage.getItem('rubner_tasks_' + currentUserCode);
-            if (localData) {
-                try { tasks = JSON.parse(localData); } catch(e) { tasks = []; }
-            } else {
-                tasks = [];
-            }
             generalJournal = normalizeJournalMap(JSON.parse(localStorage.getItem('rubner_general_journal_' + currentUserCode)));
             soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
             mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
@@ -2574,10 +2645,29 @@
             soccherThicknesses = JSON.parse(localStorage.getItem('rubner_soccher_thicknesses')) || DEFAULT_SOCCHER_THICKNESSES;
             soccherBases = JSON.parse(localStorage.getItem('rubner_soccher_bases')) || DEFAULT_SOCCHER_BASES;
             soccherNotes = JSON.parse(localStorage.getItem('rubner_soccher_notes')) || DEFAULT_SOCCHER_NOTES;
-            
+
+            let fallbackTasks = [];
+            const localData = localStorage.getItem('rubner_tasks_' + currentUserCode);
+            if (localData) {
+                try { fallbackTasks = JSON.parse(localData) || []; } catch(e) { fallbackTasks = []; }
+            }
+
+            tasks = fallbackTasks;
             expireDueWaitingTasks();
             document.getElementById('userCodeDisplay').innerText = currentUserCode;
             renderAll();
+
+            const codeAtStart = currentUserCode;
+            loadTasksFromIDB(codeAtStart).then((idbTasks) => {
+                if (codeAtStart !== currentUserCode) return;
+                if (Array.isArray(idbTasks)) {
+                    tasks = idbTasks;
+                } else if (fallbackTasks.length > 0) {
+                    saveTasksToIDB(codeAtStart, fallbackTasks);
+                }
+                expireDueWaitingTasks();
+                renderAll();
+            });
         }
 
         function saveSingleTaskToCloud(task) {
@@ -2643,29 +2733,30 @@
                     if (now >= pendingLocalTaskUpdates[key].expiresAt) delete pendingLocalTaskUpdates[key];
                 });
 
-                localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+                saveTasksToIDB(currentUserCode, tasks);
+                safeLocalStorageSet('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
 
                 if (data.journal && typeof data.journal === "object") {
                     generalJournal = normalizeJournalMap(data.journal);
-                    localStorage.setItem('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
+                    safeLocalStorageSet('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
                 }
 
                 leiterList = mergeLeiterLists(data.leiterList);
-                localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
+                safeLocalStorageSet('rubner_leiter_list', JSON.stringify(leiterList));
 
                 leiterVacations = (data.vacations && typeof data.vacations === "object") ? data.vacations : {};
-                localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+                safeLocalStorageSet('rubner_leiter_vacations', JSON.stringify(leiterVacations));
 
                 calendarEvents = (data.events && typeof data.events === "object") ? data.events : {};
-                localStorage.setItem('rubner_calendar_events', JSON.stringify(calendarEvents));
+                safeLocalStorageSet('rubner_calendar_events', JSON.stringify(calendarEvents));
 
                 if (Array.isArray(data.soccherOrders)) {
                     soccherSavedOrders = data.soccherOrders;
-                    localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
+                    safeLocalStorageSet('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
                 }
                 if (Array.isArray(data.mailArchive)) {
                     mailArchive = data.mailArchive;
-                    localStorage.setItem('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
+                    safeLocalStorageSet('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
                 }
                 renderAll();
             } finally {
@@ -2700,22 +2791,20 @@
         }
 
         function persistLocally(options = {}) {
-            try {
-                localStorage.setItem('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
-                localStorage.setItem('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
-                localStorage.setItem('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
-                localStorage.setItem('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
-                localStorage.setItem('rubner_leiter_vacations', JSON.stringify(leiterVacations));
-                localStorage.setItem('rubner_calendar_events', JSON.stringify(calendarEvents));
-                localStorage.setItem('rubner_leiter_list', JSON.stringify(leiterList));
-                localStorage.setItem('rubner_soccher_woods', JSON.stringify(soccherWoods));
-                localStorage.setItem('rubner_soccher_types', JSON.stringify(soccherTypes));
-                localStorage.setItem('rubner_soccher_thicknesses', JSON.stringify(soccherThicknesses));
-                localStorage.setItem('rubner_soccher_bases', JSON.stringify(soccherBases));
-                localStorage.setItem('rubner_soccher_notes', JSON.stringify(soccherNotes));
-            } catch (e) {
-                alert("Speicherwarnung: Zu viele/große Dateien im lokalen Speicher.");
-            }
+            saveTasksToIDB(currentUserCode, tasks);
+            safeLocalStorageSet('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
+            safeLocalStorageSet('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
+            safeLocalStorageSet('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
+            safeLocalStorageSet('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
+            safeLocalStorageSet('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+            safeLocalStorageSet('rubner_calendar_events', JSON.stringify(calendarEvents));
+            safeLocalStorageSet('rubner_leiter_list', JSON.stringify(leiterList));
+            safeLocalStorageSet('rubner_soccher_woods', JSON.stringify(soccherWoods));
+            safeLocalStorageSet('rubner_soccher_types', JSON.stringify(soccherTypes));
+            safeLocalStorageSet('rubner_soccher_thicknesses', JSON.stringify(soccherThicknesses));
+            safeLocalStorageSet('rubner_soccher_bases', JSON.stringify(soccherBases));
+            safeLocalStorageSet('rubner_soccher_notes', JSON.stringify(soccherNotes));
+
             renderAll();
             
             if (window.FB_db && !isApplyingRemoteData && options.forceFullCloudWrite) {
@@ -3481,7 +3570,7 @@
             if (!name) return alert("Bitte Namen eingeben!");
             const key = 'custom_' + Date.now();
             customTemplates[key] = { name: "⭐ " + name, subject: document.getElementById('mailSubject').value, body: document.getElementById('mailBody').value, custom: true };
-            localStorage.setItem('rubner_custom_templates', JSON.stringify(customTemplates));
+            safeLocalStorageSet('rubner_custom_templates', JSON.stringify(customTemplates));
             document.getElementById('newTemplateName').value = '';
             populateMailTemplateDropdown(); document.getElementById('mailTemplateSelect').value = key; loadMailTemplate();
             alert("Gespeichert!");
@@ -3490,7 +3579,7 @@
         function deleteCurrentTemplate() {
             const key = document.getElementById('mailTemplateSelect').value;
             if (customTemplates[key] && confirm("Vorlage löschen?")) {
-                delete customTemplates[key]; localStorage.setItem('rubner_custom_templates', JSON.stringify(customTemplates));
+                delete customTemplates[key]; safeLocalStorageSet('rubner_custom_templates', JSON.stringify(customTemplates));
                 populateMailTemplateDropdown(); document.getElementById('mailTemplateSelect').value = 'standard'; loadMailTemplate();
             }
         }
