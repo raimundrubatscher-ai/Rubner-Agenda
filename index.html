@@ -549,6 +549,7 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            flex-wrap: wrap;
         }
 
         .icon-btn {
@@ -777,6 +778,8 @@
             margin-top: 10px;
             padding-top: 8px;
             border-top: 1px solid #F1F5F9;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .fab-book-btn {
@@ -987,7 +990,7 @@
             <div class="card">
                 <div class="card-header-row">
                     <div class="card-title">📊 Übersicht</div>
-                    <button type="button" class="btn-secondary" onclick="switchTab('agenda')">+ Neue Aufgabe</button>
+                    <button type="button" class="btn-secondary" onclick="openNewAgendaForm()">+ Neue Aufgabe</button>
                 </div>
                 <div class="status-pills-bar">
                     <button type="button" class="status-pill-btn active-offen" onclick="switchTab('agenda'); setAgendaFilter('offen');">
@@ -1099,7 +1102,7 @@
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:13px;">
                         <div id="optLeiterAgenda">
                             <label>Zuständiger Leiter:</label>
-                            <select id="taskLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningAgenda')"></select>
+                            <select id="taskLeiter" onchange="markLeiterTouched('taskLeiter', 'vacationWarningAgenda')"></select>
                         </div>
                         <div>
                             <label>Priorität:</label>
@@ -1222,7 +1225,7 @@
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:13px;">
                         <div id="optLeiterRekl">
                             <label>Zuständiger Leiter:</label>
-                            <select id="reklLeiter" onchange="checkLeiterVacationWarning(this.value, 'vacationWarningRekl')"></select>
+                            <select id="reklLeiter" onchange="markLeiterTouched('reklLeiter', 'vacationWarningRekl')"></select>
                         </div>
                         <div>
                             <label>Priorität:</label>
@@ -1713,8 +1716,9 @@
                 <input type="file" id="editMultiFiles" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleFileUpload(event, 'edit')">
                 <div id="editFilePreview"></div>
             </div>
-            <div style="display: flex; gap: 10px; margin-top: 15px;">
-                <button class="btn" onclick="saveTaskEdit()">Änderungen speichern</button>
+            <div style="display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap;">
+                <button class="btn" style="flex: 1 1 100%;" onclick="saveTaskEdit()">Änderungen speichern</button>
+                <button class="btn-secondary" style="flex: 1;" onclick="duplicateTaskAsNewOrder()">📥 Als neuen Auftrag</button>
                 <button class="btn-danger" onclick="deleteTask()">Löschen</button>
             </div>
         </div>
@@ -1781,6 +1785,10 @@
 
     <script>
         const DEFAULT_LEITER = ["Daniel", "Richard", "Fabian", "Patrick", "Florian", "Robert", "Roland", "Markus", "Georg", "Stefan Putzer", "Karin", "Stefan Dorfmann"];
+        const USER_TO_LEITER_MAP = {
+            stefanp: "Stefan Putzer",
+            stefand: "Stefan Dorfmann"
+        };
         const DEFAULT_TEMPLATES = {
             standard: { name: "Standard-Bericht", subject: "Tagesbericht / Agenda", body: "Hallo,\n\nhier ist der aktuelle Bericht der Agenda-Aufgaben.\n\nMit freundlichen Grüßen", custom: false },
             urgent: { name: "Dringende Meldung", subject: "⚠️ Dringende Aufgabe / Meldung", body: "Hallo,\n\nzu folgender Aufgabe wird um unmittelbare Beachtung gebeten:\n\nMit freundlichen Grüßen", custom: false },
@@ -1885,6 +1893,60 @@
             }
         }
 
+        function normalizeProfileKey(val) {
+            return String(val || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+        }
+
+        function getDefaultLeiterForCurrentUser(sortedLeiter) {
+            const key = normalizeProfileKey(currentUserCode);
+            if (!key) return null;
+
+            if (USER_TO_LEITER_MAP[key] && sortedLeiter.includes(USER_TO_LEITER_MAP[key])) {
+                return USER_TO_LEITER_MAP[key];
+            }
+
+            const exactMatch = sortedLeiter.find(name => normalizeProfileKey(name) === key);
+            if (exactMatch) return exactMatch;
+
+            const firstWordMatch = sortedLeiter.find(name => {
+                const firstWord = normalizeProfileKey(String(name).split(/\s+/)[0]);
+                return firstWord === key;
+            });
+            return firstWordMatch || null;
+        }
+
+        function resetFormLeiterDefaults() {
+            const sortedLeiter = getSortedLeiterList();
+            const defaultLeiter = getDefaultLeiterForCurrentUser(sortedLeiter);
+            ['taskLeiter', 'reklLeiter'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                delete sel.dataset.userTouched;
+                if (defaultLeiter) sel.value = defaultLeiter;
+            });
+            if (defaultLeiter) {
+                checkLeiterVacationWarning(defaultLeiter, 'vacationWarningAgenda');
+                checkLeiterVacationWarning(defaultLeiter, 'vacationWarningRekl');
+            }
+        }
+
+        function markLeiterTouched(selectId, warningId) {
+            const sel = document.getElementById(selectId);
+            if (sel) {
+                sel.dataset.userTouched = '1';
+                checkLeiterVacationWarning(sel.value, warningId);
+            }
+        }
+
+        function openNewAgendaForm() {
+            switchTab('agenda');
+            const wrap = document.getElementById('newAgendaFormWrap');
+            if (wrap && !wrap.classList.contains('open')) {
+                wrap.classList.add('open');
+            }
+            populateLeiterDropdowns();
+        }
+
         function getPriorityWeight(prio) {
             if (prio === 'dringend') return 3;
             if (prio === 'hoch') return 2;
@@ -1903,6 +1965,75 @@
                 list.push(task.fileData);
             }
             return list;
+        }
+
+        function importAttachmentsCopy(taskOrList) {
+            const list = Array.isArray(taskOrList) ? taskOrList : getTaskAttachments(taskOrList);
+            return list.map(a => ({ ...a }));
+        }
+
+        function importBookEntryToTask(dateKey, entryId) {
+            const dayList = generalJournal[dateKey] || [];
+            const entry = dayList.find(x => x.id === entryId);
+            if (!entry) return;
+
+            const sortedLeiter = getSortedLeiterList();
+            const defaultLeiter = getDefaultLeiterForCurrentUser(sortedLeiter) || '-';
+
+            const newTask = {
+                id: 'task_' + Date.now(),
+                isReklamation: false,
+                auftrag: '',
+                auftragsnummer: '',
+                text: (entry.text || '').slice(0, 120),
+                leiter: defaultLeiter,
+                priority: entry.category === 'Erinnerung' ? 'hoch' : 'normal',
+                details: `Importiert aus Buch (${formatDateDe(dateKey)}${entry.time ? ' ' + entry.time : ''}):\n${entry.text || ''}`,
+                antwortLeiter: '',
+                problem: '',
+                sketch: null,
+                attachments: [],
+                fileData: null,
+                status: 'offen',
+                waitUntil: '',
+                done: false,
+                createdAt: getFormattedTimestamp()
+            };
+
+            tasks.push(newTask);
+            persistLocally();
+            saveSingleTaskToCloud(newTask);
+            switchTab('agenda');
+            setAgendaFilter('offen');
+            openEditModal(newTask.id);
+        }
+
+        function duplicateTaskAsNewOrder() {
+            const srcId = document.getElementById('editTaskId').value;
+            const src = tasks.find(t => t.id === srcId);
+            if (!src) return;
+
+            const attachmentsCopy = importAttachmentsCopy(src);
+            const newTask = {
+                ...src,
+                id: 'task_' + Date.now(),
+                attachments: attachmentsCopy,
+                fileData: attachmentsCopy.length > 0 ? { ...attachmentsCopy[0] } : null,
+                status: 'offen',
+                waitUntil: '',
+                done: false,
+                createdAt: getFormattedTimestamp()
+            };
+            delete newTask.updatedAt;
+
+            tasks.push(newTask);
+            persistLocally();
+            saveSingleTaskToCloud(newTask);
+            closeEditModal();
+            switchTab(newTask.isReklamation ? 'reklamation' : 'agenda');
+            if (newTask.isReklamation) setReklFilter('offen');
+            else setAgendaFilter('offen');
+            openEditModal(newTask.id);
         }
 
         function normalizeLookupKey(val) {
@@ -2157,6 +2288,10 @@
                 currentUserCode = newCode.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
                 safeLocalStorageSet('agenda_user_code', currentUserCode);
                 document.getElementById('userCodeDisplay').innerText = currentUserCode;
+                ['taskLeiter', 'reklLeiter'].forEach(id => {
+                    const sel = document.getElementById(id);
+                    if (sel) delete sel.dataset.userTouched;
+                });
                 loadLocalData();
                 setupRealtimeSync();
             }
@@ -2349,6 +2484,7 @@
                             <div class="book-note-footer">
                                 <span class="task-card-date">${item.createdAt || ''}</span>
                                 <div class="task-card-actions">
+                                    <button type="button" class="icon-btn" onclick="importBookEntryToTask('${activeBookDate}', '${item.id}')" title="In Auftrag importieren">📥 Auftrag</button>
                                     <button type="button" class="icon-btn" onclick="editBookEntry('${activeBookDate}', '${item.id}')" title="Bearbeiten">✏️</button>
                                     <button type="button" class="icon-btn ${item.done ? 'done-btn' : ''}" onclick="toggleBookEntryDone('${activeBookDate}', '${item.id}')" title="Erledigt">${item.done ? '✓' : '🔖'}</button>
                                     <button type="button" class="icon-btn" onclick="deleteBookEntry('${activeBookDate}', '${item.id}')" title="Löschen">🗑️</button>
@@ -3506,7 +3642,11 @@
 
         function toggleField(id) {
             const el = document.getElementById(id);
-            if (el) { el.classList.toggle('open'); if (id.includes('Sketch')) setTimeout(() => initCanvas(id === 'optSketchAgenda' ? 'canvasAgenda' : 'canvasRekl'), 50); }
+            if (el) {
+                el.classList.toggle('open');
+                if (id.includes('Sketch')) setTimeout(() => initCanvas(id === 'optSketchAgenda' ? 'canvasAgenda' : 'canvasRekl'), 50);
+                if (id === 'newAgendaFormWrap' || id === 'newReklFormWrap') populateLeiterDropdowns();
+            }
         }
 
         const canvasStates = {};
@@ -3653,8 +3793,29 @@
         function populateLeiterDropdowns() {
             const sortedLeiter = getSortedLeiterList();
             const opts = sortedLeiter.map(l => `<option value="${l}">${l}</option>`).join('');
-            ['taskLeiter', 'reklLeiter', 'editTaskLeiter'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
-            const s4 = document.getElementById('homeEventLeiter'); if (s4) s4.innerHTML = `<option value="">- Allgemein -</option>` + opts;
+            ['taskLeiter', 'reklLeiter', 'editTaskLeiter'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prevVal = el.value;
+                el.innerHTML = opts;
+                if (id === 'editTaskLeiter' && prevVal) el.value = prevVal;
+            });
+            const s4 = document.getElementById('homeEventLeiter');
+            if (s4) s4.innerHTML = `<option value="">- Allgemein -</option>` + opts;
+
+            const defaultLeiter = getDefaultLeiterForCurrentUser(sortedLeiter);
+            if (defaultLeiter) {
+                const taskSel = document.getElementById('taskLeiter');
+                const reklSel = document.getElementById('reklLeiter');
+                if (taskSel && !taskSel.dataset.userTouched) {
+                    taskSel.value = defaultLeiter;
+                    checkLeiterVacationWarning(defaultLeiter, 'vacationWarningAgenda');
+                }
+                if (reklSel && !reklSel.dataset.userTouched) {
+                    reklSel.value = defaultLeiter;
+                    checkLeiterVacationWarning(defaultLeiter, 'vacationWarningRekl');
+                }
+            }
         }
 
         function addAgendaTask() {
@@ -3694,6 +3855,7 @@
             document.getElementById('newOcrRawText').style.display = 'none';
             clearSketch('canvasAgenda');
             document.getElementById('newAgendaFormWrap').classList.remove('open');
+            resetFormLeiterDefaults();
             refreshAllDuplicateSuggestions();
         }
 
@@ -3732,6 +3894,7 @@
             document.getElementById('reklOcrRawText').style.display = 'none';
             clearSketch('canvasRekl');
             document.getElementById('newReklFormWrap').classList.remove('open');
+            resetFormLeiterDefaults();
             refreshAllDuplicateSuggestions();
             return t;
         }
@@ -3938,6 +4101,7 @@
 
         function openEditModal(id) {
             const t = tasks.find(x => x.id === id); if (!t) return;
+            populateLeiterDropdowns();
             document.getElementById('editTaskId').value = t.id;
             document.getElementById('editTaskAuftrag').value = t.auftrag || '';
             document.getElementById('editTaskAuftragsnummer').value = t.auftragsnummer || '';
@@ -3953,7 +4117,7 @@
             document.getElementById('editTaskWaitUntil').value = effStatus === 'wartestand' ? (t.waitUntil || '') : '';
             toggleEditWaitDate();
             
-            editAttachments = getTaskAttachments(t).map(a => ({ ...a }));
+            editAttachments = importAttachmentsCopy(t);
             renderAttachmentListPreview('edit');
 
             setTimeout(() => { initCanvas('canvasEdit'); loadSketchData('canvasEdit', t.sketch); }, 50);
