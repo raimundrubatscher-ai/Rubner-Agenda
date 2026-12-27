@@ -1561,9 +1561,8 @@
                 </div>
 
                 <div style="display: flex; gap: 8px; flex-direction: column; margin-bottom: 15px;">
-                    <button class="btn" onclick="copyMailText()">📋 Text kopieren & im Archiv speichern</button>
-                    <a id="mailtoLink" class="btn-mail" href="#" target="_blank" onclick="archiveCurrentMail()">📧 In Mail-App öffnen & speichern</a>
-                    <a id="outlookWebLink" class="btn-secondary" href="#" target="_blank" style="width:100%; text-align:center; text-decoration:none; padding:10px 14px;" onclick="archiveCurrentMail()">🟦 In Outlook Web öffnen & speichern</a>
+                    <button type="button" class="btn" onclick="copyMailText()">📋 Text kopieren & im Archiv speichern</button>
+                    <button type="button" class="btn-mail" onclick="openMailChooserAndArchive()">📧 Mit Mail-App senden (Gmail / Outlook)</button>
                 </div>
 
                 <div style="background: #FEF2F2; padding: 12px; border-radius: 10px; border: 1px dashed var(--rubner-red);">
@@ -3443,7 +3442,6 @@
             if (!m) return;
             document.getElementById('mailSubject').value = m.subject;
             document.getElementById('mailBody').value = m.body;
-            updateMailtoLink();
             alert("Mail in den Editor geladen!");
         }
 
@@ -3806,7 +3804,6 @@
 
             mailText += `Grazie e cordiali saluti\nRubner Türen`;
             document.getElementById('mailBody').value = mailText;
-            updateMailtoLink();
             archiveCurrentMail();
             soccherCart = [];
             renderSoccherCart();
@@ -3832,7 +3829,6 @@
                 document.getElementById('mailSubject').value = `Agenda-Aufgabe: ${t.auftrag || t.text}`;
                 document.getElementById('mailBody').value = `Hallo,\n\nAuftrag: ${t.auftrag || '-'}\nNummer: ${t.auftragsnummer || '-'}\nTür/Artikel: ${t.text || '-'}\nDetails: ${t.details || '-'}\n\nMit freundlichen Grüßen`;
             }
-            updateMailtoLink();
         }
 
         function openVacationModal(name) {
@@ -3970,7 +3966,6 @@
             } else {
                 if (delBtn) delBtn.style.display = 'none';
             }
-            updateMailtoLink();
         }
 
         function saveAsNewTemplate() {
@@ -4007,7 +4002,6 @@
                 document.getElementById('mailSubject').value = '';
                 document.getElementById('mailBody').value = '';
                 document.getElementById('deleteTemplateBtn').style.display = 'none';
-                updateMailtoLink();
             }
         }
 
@@ -4060,20 +4054,21 @@
             });
         }
 
-        function handleMailFile(e) { mailFileName = e.target.files[0]?.name || ""; document.getElementById('mailFilePreview').innerHTML = mailFileName ? `Datei: ${mailFileName}` : ''; updateMailtoLink(); }
-        function updateMailtoLink() {
-            const subj = encodeURIComponent(document.getElementById('mailSubject').value);
-            let bodyRaw = document.getElementById('mailBody').value + (mailFileName ? `\n\n[Datei: ${mailFileName}]` : '');
-            const body = encodeURIComponent(bodyRaw);
-            document.getElementById('mailtoLink').href = `mailto:?subject=${subj}&body=${body}`;
+        function handleMailFile(e) { mailFileName = e.target.files[0]?.name || ""; document.getElementById('mailFilePreview').innerHTML = mailFileName ? `Datei: ${mailFileName}` : ''; }
 
-            const outlookEl = document.getElementById('outlookWebLink');
-            if (outlookEl) {
-                outlookEl.href = `https://outlook.office.com/mail/deeplink/compose?subject=${subj}&body=${body}`;
+        function openMailChooserAndArchive() {
+            const subject = document.getElementById('mailSubject').value || '';
+            const bodyRaw = (document.getElementById('mailBody').value || '') + (mailFileName ? `\n\n[Datei: ${mailFileName}]` : '');
+            const fullText = `Betreff: ${subject}\n\n${bodyRaw}`;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullText).catch(() => {});
             }
+            archiveCurrentMail();
+
+            const mailtoHref = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyRaw)}`;
+            window.location.href = mailtoHref;
         }
-        document.getElementById('mailSubject').addEventListener('input', updateMailtoLink);
-        document.getElementById('mailBody').addEventListener('input', updateMailtoLink);
 
         function copyMailText() {
             navigator.clipboard.writeText(`Betreff: ${document.getElementById('mailSubject').value}\n\n${document.getElementById('mailBody').value}`).then(() => {
@@ -4212,7 +4207,6 @@
                 loadMailTemplate();
             }
             document.getElementById('mailBody').value = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
-            updateMailtoLink();
             archiveCurrentMail();
         }
 
