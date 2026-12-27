@@ -552,6 +552,40 @@
             flex-wrap: wrap;
         }
 
+        /* WHATSAPP-STATUS-HAKEN */
+        .receipt-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748B;
+            white-space: nowrap;
+        }
+
+        .receipt-status.is-read {
+            color: #0284C7;
+        }
+
+        .receipt-ticks {
+            font-size: 0.85rem;
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        .receipt-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #0369A1;
+            background: #E0F2FE;
+            border: 1px solid #BAE6FD;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
         .icon-btn {
             background: #FFFFFF;
             border: 1px solid #CBD5E1;
@@ -1815,6 +1849,99 @@
         let realtimeUnsubscribe = null;
         let pendingLocalTaskUpdates = {};
 
+        /* WHATSAPP-STATUS-HAKEN LOGIK */
+        function formatShortTime(tsStr) {
+            if (!tsStr) return '';
+            const m = String(tsStr).match(/(\d{2}:\d{2})/);
+            return m ? m[1] : '';
+        }
+
+        function getReceiptState(task) {
+            const receipts = task && task.receipts && typeof task.receipts === 'object' ? task.receipts : null;
+            if (!receipts) return { state: 'sent', label: 'Gesendet', reader: '', time: '' };
+
+            const entries = Object.keys(receipts)
+                .filter(code => code !== currentUserCode && receipts[code])
+                .map(code => ({ code, ...receipts[code] }));
+
+            if (entries.length === 0) {
+                return { state: 'sent', label: 'Gesendet', reader: '', time: '' };
+            }
+
+            const readEntry = entries.find(e => e.readAt);
+            if (readEntry) {
+                const t = formatShortTime(readEntry.readAt);
+                return {
+                    state: 'read',
+                    label: `Gelesen ${t}`.trim(),
+                    reader: readEntry.name || readEntry.code,
+                    time: t
+                };
+            }
+
+            const deliveredEntry = entries.find(e => e.deliveredAt);
+            if (deliveredEntry) {
+                return {
+                    state: 'delivered',
+                    label: 'Zugestellt',
+                    reader: deliveredEntry.name || deliveredEntry.code,
+                    time: formatShortTime(deliveredEntry.deliveredAt)
+                };
+            }
+
+            return { state: 'sent', label: 'Gesendet', reader: '', time: '' };
+        }
+
+        function renderReceiptHTML(task) {
+            if (!task || (!task.sentTo && !task.receipts)) return '';
+            const r = getReceiptState(task);
+            if (r.state === 'read') {
+                return `
+                    <span class="receipt-status is-read" title="Gelesen von ${r.reader}${r.time ? ' · ' + r.time : ''}">
+                        <span class="receipt-ticks">✓✓</span>
+                        <span>${r.label}</span>
+                    </span>
+                    ${r.reader ? `<span class="receipt-badge">✓✓ Gelesen von ${r.reader}${r.time ? ' · ' + r.time : ''}</span>` : ''}
+                `;
+            }
+            if (r.state === 'delivered') {
+                return `
+                    <span class="receipt-status" title="Zugestellt an ${r.reader}">
+                        <span class="receipt-ticks">✓✓</span>
+                        <span>${r.label}</span>
+                    </span>
+                `;
+            }
+            return `
+                <span class="receipt-status" title="Gesendet">
+                    <span class="receipt-ticks">✓</span>
+                    <span>${r.label}</span>
+                </span>
+            `;
+        }
+
+        function markTaskReceipt(task, type) {
+            if (!window.FB_db || !task || !task.id || !task.sentBy) return;
+            if (task.sentBy === currentUserCode) return;
+
+            const nowTs = getFormattedTimestamp();
+            const myName = (typeof getDefaultLeiterForCurrentUser === 'function' && getDefaultLeiterForCurrentUser(getSortedLeiterList())) || currentUserCode;
+            const prev = (task.receipts && task.receipts[currentUserCode]) || {};
+            const payload = {
+                name: myName,
+                deliveredAt: prev.deliveredAt || nowTs
+            };
+            if (type === 'read') {
+                payload.readAt = prev.readAt || nowTs;
+            }
+
+            const senderRef = window.FB_ref(window.FB_db, `users/${task.sentBy}/tasks/${task.id}/receipts/${currentUserCode}`);
+            window.FB_update(senderRef, payload).catch(err => console.log("Receipt sender sync error:", err));
+
+            const ownRef = window.FB_ref(window.FB_db, `users/${currentUserCode}/tasks/${task.id}/receipts/${currentUserCode}`);
+            window.FB_update(ownRef, payload).catch(() => {});
+        }
+
         /* INDEXED-DB FÜR GROSSE AUFGABEN-DATEN (FOTOS & PDFS) */
         const IDB_NAME = 'RubnerAgendaDB';
         const IDB_STORE = 'user_tasks';
@@ -2022,9 +2149,12 @@
                 status: 'offen',
                 waitUntil: '',
                 done: false,
+                receipts: {},
                 createdAt: getFormattedTimestamp()
             };
             delete newTask.updatedAt;
+            delete newTask.sentBy;
+            delete newTask.sentTo;
 
             tasks.push(newTask);
             persistLocally();
@@ -2894,6 +3024,13 @@
                     mailArchive = data.mailArchive;
                     safeLocalStorageSet('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
                 }
+
+                tasks.forEach(t => {
+                    if (t.sentBy && t.sentBy !== currentUserCode && !t.receipts?.[currentUserCode]?.deliveredAt) {
+                        markTaskReceipt(t, 'delivered');
+                    }
+                });
+
                 renderAll();
             } finally {
                 isApplyingRemoteData = false;
@@ -3145,13 +3282,23 @@
 
         function sendTaskToCollega(id) {
             const task = tasks.find(t => t.id === id);
-            if (!task) return;
+            if (!task || !window.FB_db) return;
             let targetName = prompt("An welchen Kollegen/Code senden?", task.leiter !== '-' ? task.leiter : "daniel");
             if (!targetName) return;
             let targetCode = targetName.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+
+            task.sentBy = currentUserCode;
+            task.sentTo = targetCode;
+            task.receipts = task.receipts || {};
+            persistLocally();
+            saveSingleTaskToCloud(task);
+
             let copy = { ...task }; delete copy.id;
             const targetRef = window.FB_ref(window.FB_db, 'users/' + targetCode + '/tasks/' + id);
-            window.FB_set(targetRef, copy).then(() => alert("Erfolgreich gesendet!"));
+            window.FB_set(targetRef, copy).then(() => {
+                renderAll();
+                alert("Erfolgreich gesendet!");
+            });
         }
 
         function archiveCurrentMail() {
@@ -3840,6 +3987,7 @@
                 status: 'offen',
                 waitUntil: '',
                 done: false,
+                receipts: {},
                 createdAt: getFormattedTimestamp()
             };
             tasks.push(newTask);
@@ -3880,6 +4028,7 @@
                 status: 'offen',
                 waitUntil: '',
                 done: false,
+                receipts: {},
                 createdAt: getFormattedTimestamp()
             };
             tasks.push(t);
@@ -4086,7 +4235,12 @@
                     ${noteLines.length > 0 ? `<div class="task-card-note">${noteLines.join('<br>')}</div>` : ''}
                     ${mediaHTML}
                     <div class="task-card-footer">
-                        <span class="task-card-date">${t.createdAt || ''}</span>
+                        <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                            <span class="task-card-date">${t.createdAt || ''}</span>
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                ${renderReceiptHTML(t)}
+                            </div>
+                        </div>
                         <div class="task-card-actions">
                             <button type="button" class="icon-btn" onclick="openEditModal('${t.id}')" title="Bearbeiten">✏️</button>
                             ${waitBtn}
@@ -4101,6 +4255,7 @@
 
         function openEditModal(id) {
             const t = tasks.find(x => x.id === id); if (!t) return;
+            markTaskReceipt(t, 'read');
             populateLeiterDropdowns();
             document.getElementById('editTaskId').value = t.id;
             document.getElementById('editTaskAuftrag').value = t.auftrag || '';
@@ -4227,6 +4382,7 @@
             document.getElementById('headerKwDisplay').innerText = `KW ${getWeekNumber(now)}`;
             activeBookDate = getTodayIsoDate();
             populateMailTemplateDropdown();
+            loadMailTemplate();
             loadLocalData();
             setupRealtimeSync();
         };
