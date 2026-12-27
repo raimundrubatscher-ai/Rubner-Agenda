@@ -1487,7 +1487,10 @@
             <div class="card">
                 <div class="card-header-row">
                     <div class="card-title">👷 Leiter-Übersicht</div>
-                    <button class="btn-secondary" onclick="promptAddLeiter()">+ Neu</button>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn-secondary" onclick="promptAddLeiter()">+ Neu</button>
+                        <button class="btn-secondary" onclick="resetDeletedLeiter()">↩ Standard-Leiter</button>
+                    </div>
                 </div>
                 <div class="leiter-grid" id="leiterGrid"></div>
             </div>
@@ -1495,7 +1498,9 @@
             <div class="card" id="leiterDetailCard" style="display:none;">
                 <div class="card-header-row">
                     <div class="card-title" id="selectedLeiterTitle">Aufgaben</div>
-                    <div style="display:flex; gap:6px;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn-secondary" onclick="renameLeiter(currentSelectedLeiter)">✏️ Umbenennen</button>
+                        <button class="btn-danger" onclick="deleteLeiter(currentSelectedLeiter)">🗑️ Löschen</button>
                         <button class="btn-secondary" onclick="openVacationModal(currentSelectedLeiter)">🏖️ Urlaub</button>
                         <button class="btn-secondary" onclick="closeLeiterDetail()">Schließen</button>
                     </div>
@@ -1558,6 +1563,7 @@
                 <div style="display: flex; gap: 8px; flex-direction: column; margin-bottom: 15px;">
                     <button class="btn" onclick="copyMailText()">📋 Text kopieren & im Archiv speichern</button>
                     <a id="mailtoLink" class="btn-mail" href="#" target="_blank" onclick="archiveCurrentMail()">📧 In Mail-App öffnen & speichern</a>
+                    <a id="outlookWebLink" class="btn-secondary" href="#" target="_blank" style="width:100%; text-align:center; text-decoration:none; padding:10px 14px;" onclick="archiveCurrentMail()">🟦 In Outlook Web öffnen & speichern</a>
                 </div>
 
                 <div style="background: #FEF2F2; padding: 12px; border-radius: 10px; border: 1px dashed var(--rubner-red);">
@@ -1566,6 +1572,7 @@
                         <input type="text" id="newTemplateName" placeholder="Vorlagen-Name..." style="flex: 1;">
                         <button class="btn-secondary" onclick="saveAsNewTemplate()">Speichern</button>
                     </div>
+                    <button type="button" class="btn-secondary" style="margin-top:8px; width:100%;" onclick="restoreDefaultTemplates()">↩ Standard-Vorlagen wiederherstellen</button>
                 </div>
             </div>
 
@@ -2390,26 +2397,99 @@
             return `${prefix}${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
         }
 
-        function mergeLeiterLists(remoteList) {
-            const combined = new Set([...DEFAULT_LEITER]);
+        /* LEITER-VERWALTUNG (inkl. Lösch-Sperre für DEFAULT_LEITER) */
+        let deletedDefaultLeiter = JSON.parse(localStorage.getItem('rubner_deleted_default_leiter')) || [];
+
+        function normalizeLeiterName(name) {
+            return String(name || '').trim();
+        }
+
+        function mergeLeiterLists(remoteList, deletedList = deletedDefaultLeiter) {
+            const deletedSet = new Set((deletedList || []).map(n => normalizeLeiterName(n).toLowerCase()));
+            const combined = new Map();
+
+            const addIfAllowed = (name) => {
+                const clean = normalizeLeiterName(name);
+                if (!clean) return;
+                const key = clean.toLowerCase();
+                if (deletedSet.has(key)) return;
+                if (!combined.has(key)) combined.set(key, clean);
+            };
+
+            DEFAULT_LEITER.forEach(addIfAllowed);
+
             if (Array.isArray(remoteList)) {
-                remoteList.forEach(name => {
-                    if (name && String(name).trim() !== "") {
-                        combined.add(String(name).trim());
-                    }
-                });
+                remoteList.forEach(addIfAllowed);
             } else if (remoteList && typeof remoteList === "object") {
-                Object.values(remoteList).forEach(name => {
-                    if (name && String(name).trim() !== "") {
-                        combined.add(String(name).trim());
-                    }
-                });
+                Object.values(remoteList).forEach(addIfAllowed);
             }
-            return Array.from(combined).sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+
+            return Array.from(combined.values()).sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
         }
 
         function getSortedLeiterList() {
-            return mergeLeiterLists(leiterList);
+            return mergeLeiterLists(leiterList, deletedDefaultLeiter);
+        }
+
+        function renameLeiter(oldName) {
+            if (!oldName) return;
+            const nextRaw = prompt(`Neuen Namen für "${oldName}" eingeben:`, oldName);
+            if (nextRaw === null) return;
+            const nextName = normalizeLeiterName(nextRaw);
+            if (!nextName) return alert("Name darf nicht leer sein.");
+            if (nextName === oldName) return;
+
+            const isDefaultOld = DEFAULT_LEITER.some(d => d.toLowerCase() === oldName.toLowerCase());
+            if (isDefaultOld && !deletedDefaultLeiter.some(d => d.toLowerCase() === oldName.toLowerCase())) {
+                deletedDefaultLeiter.push(oldName);
+            }
+
+            leiterList = mergeLeiterLists(
+                leiterList.map(n => n === oldName ? nextName : n).concat(nextName),
+                deletedDefaultLeiter
+            );
+
+            if (leiterVacations[oldName]) {
+                leiterVacations[nextName] = leiterVacations[oldName];
+                delete leiterVacations[oldName];
+            }
+
+            tasks = tasks.map(t => t.leiter === oldName ? { ...t, leiter: nextName } : t);
+            currentSelectedLeiter = nextName;
+            document.getElementById('selectedLeiterTitle').innerText = `👷 ${nextName}`;
+
+            safeLocalStorageSet('rubner_deleted_default_leiter', JSON.stringify(deletedDefaultLeiter));
+            persistLocally({ forceFullCloudWrite: true });
+        }
+
+        function deleteLeiter(name) {
+            if (!name) return;
+            const assignedCount = tasks.filter(t => t.leiter === name).length;
+            const msg = assignedCount > 0
+                ? `"${name}" ist noch bei ${assignedCount} Aufgabe(n) eingetragen. Beim Löschen wird dort "-" gesetzt. Fortfahren?`
+                : `Leiter "${name}" wirklich löschen?`;
+            if (!confirm(msg)) return;
+
+            const isDefault = DEFAULT_LEITER.some(d => d.toLowerCase() === name.toLowerCase());
+            if (isDefault && !deletedDefaultLeiter.some(d => d.toLowerCase() === name.toLowerCase())) {
+                deletedDefaultLeiter.push(name);
+            }
+
+            leiterList = leiterList.filter(n => n !== name);
+            delete leiterVacations[name];
+            tasks = tasks.map(t => t.leiter === name ? { ...t, leiter: '-' } : t);
+
+            safeLocalStorageSet('rubner_deleted_default_leiter', JSON.stringify(deletedDefaultLeiter));
+            closeLeiterDetail();
+            persistLocally({ forceFullCloudWrite: true });
+        }
+
+        function resetDeletedLeiter() {
+            if (!confirm("Gelöschte Standard-Leiter wieder einblenden?")) return;
+            deletedDefaultLeiter = [];
+            safeLocalStorageSet('rubner_deleted_default_leiter', JSON.stringify(deletedDefaultLeiter));
+            leiterList = mergeLeiterLists(leiterList, deletedDefaultLeiter);
+            persistLocally({ forceFullCloudWrite: true });
         }
 
         function changeUserCode() {
@@ -2427,7 +2507,6 @@
             }
         }
 
-        let leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')));
         let leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
         let calendarEvents = JSON.parse(localStorage.getItem('rubner_calendar_events')) || {};
         let tasks = [];
@@ -2437,6 +2516,8 @@
         let soccherSavedOrders = JSON.parse(localStorage.getItem('rubner_soccher_orders_' + currentUserCode)) || [];
         let mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
         let customTemplates = JSON.parse(localStorage.getItem('rubner_custom_templates')) || {};
+        let deletedDefaultTemplates = JSON.parse(localStorage.getItem('rubner_deleted_default_templates')) || [];
+        let leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')), deletedDefaultLeiter);
 
         let soccherWoods = JSON.parse(localStorage.getItem('rubner_soccher_woods')) || DEFAULT_SOCCHER_WOODS;
         let soccherTypes = JSON.parse(localStorage.getItem('rubner_soccher_types')) || DEFAULT_SOCCHER_TYPES;
@@ -2904,7 +2985,9 @@
             mailArchive = JSON.parse(localStorage.getItem('rubner_mail_archive_' + currentUserCode)) || [];
             leiterVacations = JSON.parse(localStorage.getItem('rubner_leiter_vacations')) || {};
             calendarEvents = JSON.parse(localStorage.getItem('rubner_calendar_events')) || {};
-            leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')));
+            deletedDefaultLeiter = JSON.parse(localStorage.getItem('rubner_deleted_default_leiter')) || [];
+            deletedDefaultTemplates = JSON.parse(localStorage.getItem('rubner_deleted_default_templates')) || [];
+            leiterList = mergeLeiterLists(JSON.parse(localStorage.getItem('rubner_leiter_list')), deletedDefaultLeiter);
             
             soccherWoods = JSON.parse(localStorage.getItem('rubner_soccher_woods')) || DEFAULT_SOCCHER_WOODS;
             soccherTypes = JSON.parse(localStorage.getItem('rubner_soccher_types')) || DEFAULT_SOCCHER_TYPES;
@@ -3007,7 +3090,11 @@
                     safeLocalStorageSet('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
                 }
 
-                leiterList = mergeLeiterLists(data.leiterList);
+                if (Array.isArray(data.deletedDefaultLeiter)) {
+                    deletedDefaultLeiter = data.deletedDefaultLeiter;
+                    safeLocalStorageSet('rubner_deleted_default_leiter', JSON.stringify(deletedDefaultLeiter));
+                }
+                leiterList = mergeLeiterLists(data.leiterList, deletedDefaultLeiter);
                 safeLocalStorageSet('rubner_leiter_list', JSON.stringify(leiterList));
 
                 leiterVacations = (data.vacations && typeof data.vacations === "object") ? data.vacations : {};
@@ -3072,6 +3159,8 @@
             safeLocalStorageSet('rubner_leiter_vacations', JSON.stringify(leiterVacations));
             safeLocalStorageSet('rubner_calendar_events', JSON.stringify(calendarEvents));
             safeLocalStorageSet('rubner_leiter_list', JSON.stringify(leiterList));
+            safeLocalStorageSet('rubner_deleted_default_leiter', JSON.stringify(deletedDefaultLeiter));
+            safeLocalStorageSet('rubner_deleted_default_templates', JSON.stringify(deletedDefaultTemplates));
             safeLocalStorageSet('rubner_soccher_woods', JSON.stringify(soccherWoods));
             safeLocalStorageSet('rubner_soccher_types', JSON.stringify(soccherTypes));
             safeLocalStorageSet('rubner_soccher_thicknesses', JSON.stringify(soccherThicknesses));
@@ -3088,6 +3177,7 @@
                     tasks: tasksObj,
                     journal: generalJournal,
                     leiterList: leiterList,
+                    deletedDefaultLeiter: deletedDefaultLeiter,
                     soccherOrders: soccherSavedOrders,
                     mailArchive: mailArchive,
                     vacations: leiterVacations,
@@ -3645,8 +3735,11 @@
             if (soccherCart.length === 0) return alert("Bitte füge mindestens ein Element zur Bestellung hinzu!");
 
             switchTab('mail');
-            document.getElementById('mailTemplateSelect').value = 'standard';
-            loadMailTemplate();
+            const tpls = getAllTemplates();
+            if (tpls.standard) {
+                document.getElementById('mailTemplateSelect').value = 'standard';
+                loadMailTemplate();
+            }
 
             let subjectText = "Ordine Pannelli e Mostre Soccher";
             if (orderType === 'dringend') subjectText = "URGENTE - " + subjectText;
@@ -3724,13 +3817,18 @@
             const t = tasks.find(x => x.id === id);
             if (!t) return;
             switchTab('mail');
+            const tpls = getAllTemplates();
             if (t.isReklamation) {
-                document.getElementById('mailTemplateSelect').value = 'neubestellung';
-                loadMailTemplate();
+                if (tpls.neubestellung) {
+                    document.getElementById('mailTemplateSelect').value = 'neubestellung';
+                    loadMailTemplate();
+                }
                 document.getElementById('mailBody').value = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
             } else {
-                document.getElementById('mailTemplateSelect').value = 'standard';
-                loadMailTemplate();
+                if (tpls.standard) {
+                    document.getElementById('mailTemplateSelect').value = 'standard';
+                    loadMailTemplate();
+                }
                 document.getElementById('mailSubject').value = `Agenda-Aufgabe: ${t.auftrag || t.text}`;
                 document.getElementById('mailBody').value = `Hallo,\n\nAuftrag: ${t.auftrag || '-'}\nNummer: ${t.auftragsnummer || '-'}\nTür/Artikel: ${t.text || '-'}\nDetails: ${t.details || '-'}\n\nMit freundlichen Grüßen`;
             }
@@ -3831,10 +3929,24 @@
         }
         function autoStraightenSketch(id) { clearSketch(id); }
 
-        function getAllTemplates() { return { ...DEFAULT_TEMPLATES, ...customTemplates }; }
+        /* MAIL-VORLAGEN (inkl. Löschen & Wiederherstellen von Standard-Vorlagen) */
+        function getAllTemplates() {
+            const merged = { ...DEFAULT_TEMPLATES, ...customTemplates };
+            deletedDefaultTemplates.forEach(key => {
+                if (!customTemplates[key]) delete merged[key];
+            });
+            return merged;
+        }
+
         function populateMailTemplateDropdown() {
             const sel = document.getElementById('mailTemplateSelect'); if (!sel) return;
-            const tpls = getAllTemplates(); sel.innerHTML = Object.keys(tpls).map(k => `<option value="${k}">${tpls[k].name}</option>`).join('');
+            const tpls = getAllTemplates();
+            const keys = Object.keys(tpls);
+            if (keys.length === 0) {
+                sel.innerHTML = `<option value="">- Keine Vorlagen vorhanden -</option>`;
+            } else {
+                sel.innerHTML = keys.map(k => `<option value="${k}">${tpls[k].name}</option>`).join('');
+            }
         }
 
         function switchTab(tabId) {
@@ -3847,8 +3959,17 @@
         }
 
         function loadMailTemplate() {
-            const tpl = getAllTemplates()[document.getElementById('mailTemplateSelect').value];
-            if (tpl) { document.getElementById('mailSubject').value = tpl.subject; document.getElementById('mailBody').value = tpl.body; document.getElementById('deleteTemplateBtn').style.display = tpl.custom ? 'inline-block' : 'none'; }
+            const sel = document.getElementById('mailTemplateSelect');
+            const tpls = getAllTemplates();
+            const tpl = tpls[sel.value];
+            const delBtn = document.getElementById('deleteTemplateBtn');
+            if (tpl) {
+                document.getElementById('mailSubject').value = tpl.subject;
+                document.getElementById('mailBody').value = tpl.body;
+                if (delBtn) delBtn.style.display = 'inline-block';
+            } else {
+                if (delBtn) delBtn.style.display = 'none';
+            }
             updateMailtoLink();
         }
 
@@ -3865,10 +3986,37 @@
 
         function deleteCurrentTemplate() {
             const key = document.getElementById('mailTemplateSelect').value;
-            if (customTemplates[key] && confirm("Vorlage löschen?")) {
-                delete customTemplates[key]; safeLocalStorageSet('rubner_custom_templates', JSON.stringify(customTemplates));
-                populateMailTemplateDropdown(); document.getElementById('mailTemplateSelect').value = 'standard'; loadMailTemplate();
+            const tpls = getAllTemplates();
+            if (!key || !tpls[key]) return;
+            if (!confirm(`Vorlage "${tpls[key].name}" wirklich löschen?`)) return;
+
+            if (customTemplates[key]) {
+                delete customTemplates[key];
+                safeLocalStorageSet('rubner_custom_templates', JSON.stringify(customTemplates));
+            } else if (DEFAULT_TEMPLATES[key] && !deletedDefaultTemplates.includes(key)) {
+                deletedDefaultTemplates.push(key);
+                safeLocalStorageSet('rubner_deleted_default_templates', JSON.stringify(deletedDefaultTemplates));
             }
+
+            populateMailTemplateDropdown();
+            const remainingKeys = Object.keys(getAllTemplates());
+            if (remainingKeys.length > 0) {
+                document.getElementById('mailTemplateSelect').value = remainingKeys[0];
+                loadMailTemplate();
+            } else {
+                document.getElementById('mailSubject').value = '';
+                document.getElementById('mailBody').value = '';
+                document.getElementById('deleteTemplateBtn').style.display = 'none';
+                updateMailtoLink();
+            }
+        }
+
+        function restoreDefaultTemplates() {
+            if (!confirm("Alle gelöschten Standard-Vorlagen wiederherstellen?")) return;
+            deletedDefaultTemplates = [];
+            safeLocalStorageSet('rubner_deleted_default_templates', JSON.stringify(deletedDefaultTemplates));
+            populateMailTemplateDropdown();
+            loadMailTemplate();
         }
 
         function handleFileUpload(e, mode) {
@@ -3915,8 +4063,14 @@
         function handleMailFile(e) { mailFileName = e.target.files[0]?.name || ""; document.getElementById('mailFilePreview').innerHTML = mailFileName ? `Datei: ${mailFileName}` : ''; updateMailtoLink(); }
         function updateMailtoLink() {
             const subj = encodeURIComponent(document.getElementById('mailSubject').value);
-            let body = document.getElementById('mailBody').value + (mailFileName ? `\n\n[Datei: ${mailFileName}]` : '');
-            document.getElementById('mailtoLink').href = `mailto:?subject=${subj}&body=${encodeURIComponent(body)}`;
+            let bodyRaw = document.getElementById('mailBody').value + (mailFileName ? `\n\n[Datei: ${mailFileName}]` : '');
+            const body = encodeURIComponent(bodyRaw);
+            document.getElementById('mailtoLink').href = `mailto:?subject=${subj}&body=${body}`;
+
+            const outlookEl = document.getElementById('outlookWebLink');
+            if (outlookEl) {
+                outlookEl.href = `https://outlook.office.com/mail/deeplink/compose?subject=${subj}&body=${body}`;
+            }
         }
         document.getElementById('mailSubject').addEventListener('input', updateMailtoLink);
         document.getElementById('mailBody').addEventListener('input', updateMailtoLink);
@@ -3931,8 +4085,9 @@
         function promptAddLeiter() {
             const name = prompt("Name des neuen Leiters:");
             if (!name || !name.trim()) return;
-            const cleanName = name.trim();
-            leiterList = mergeLeiterLists([...leiterList, cleanName]);
+            const cleanName = normalizeLeiterName(name);
+            deletedDefaultLeiter = deletedDefaultLeiter.filter(n => n.toLowerCase() !== cleanName.toLowerCase());
+            leiterList = mergeLeiterLists([...leiterList, cleanName], deletedDefaultLeiter);
             persistLocally({ forceFullCloudWrite: true });
             renderAll();
         }
@@ -3945,7 +4100,7 @@
                 if (!el) return;
                 const prevVal = el.value;
                 el.innerHTML = opts;
-                if (id === 'editTaskLeiter' && prevVal) el.value = prevVal;
+                if (id === 'editTaskLeiter' && prevVal && sortedLeiter.includes(prevVal)) el.value = prevVal;
             });
             const s4 = document.getElementById('homeEventLeiter');
             if (s4) s4.innerHTML = `<option value="">- Allgemein -</option>` + opts;
@@ -4051,8 +4206,11 @@
         function sendReklamationDirectMail() {
             const t = addReklamation(false); if (!t) return;
             switchTab('mail');
-            document.getElementById('mailTemplateSelect').value = 'neubestellung';
-            loadMailTemplate();
+            const tpls = getAllTemplates();
+            if (tpls.neubestellung) {
+                document.getElementById('mailTemplateSelect').value = 'neubestellung';
+                loadMailTemplate();
+            }
             document.getElementById('mailBody').value = `Salve\n\nMi serve la porta: \ncommissione: ${t.auftragsnummer || '-'}\ncliente: ${t.auftrag || '-'}\nnuova\n\nMotivo:\n${t.details || t.text || '-'}\n\nGrazie e saluti`;
             updateMailtoLink();
             archiveCurrentMail();
@@ -4068,7 +4226,7 @@
                 let isVac = vac && vac.start && vac.end && today >= vac.start && today <= vac.end;
                 let vacText = isVac ? `${formatDateDe(vac.start)} - ${formatDateDe(vac.end)}` : '';
                 return `
-                    <div class="leiter-card ${isVac ? 'is-vacation' : (openCount > 0 ? 'has-tasks' : '')}" onclick="openLeiterDetail('${name}')">
+                    <div class="leiter-card ${isVac ? 'is-vacation' : (openCount > 0 ? 'has-tasks' : '')}" onclick="openLeiterDetail('${name.replace(/'/g, "\\'")}')">
                         <div style="font-weight:800; font-size:0.9rem;">${name}</div>
                         <div>
                             ${isVac ? `<span class="badge badge-orange" style="font-size:0.65rem;">🏖️ ${vacText}</span>` : (openCount > 0 ? `<span class="badge badge-red">${openCount} Offen</span>` : '<span class="badge badge-green">OK</span>')}
