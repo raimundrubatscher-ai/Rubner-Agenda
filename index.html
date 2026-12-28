@@ -171,7 +171,7 @@
             flex-shrink: 0;
         }
 
-        .profile-pill, .sync-pill {
+        .profile-pill {
             height: 34px;
             padding: 0 11px;
             border-radius: 999px;
@@ -185,9 +185,6 @@
             white-space: nowrap;
             box-shadow: var(--shadow-sm);
             transition: all 0.15s;
-        }
-
-        .profile-pill {
             background: #FFFFFF;
             border: 1px solid #CBD5E1;
             color: var(--text-primary);
@@ -197,14 +194,46 @@
             border-color: var(--rubner-red);
         }
 
-        .sync-pill {
-            background: #ECFDF5;
-            border: 1px solid #A7F3D0;
-            color: #065F46;
+        /* LEITER-AUSWAHLLISTE IM MODAL */
+        .forward-leiter-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
         }
 
-        .sync-pill:hover {
-            background: #D1FAE5;
+        .forward-leiter-btn {
+            background: #F8FAFC;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 11px 12px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: all 0.15s;
+        }
+
+        .forward-leiter-btn:hover {
+            border-color: var(--rubner-red);
+            background: #FEF2F2;
+        }
+
+        .forward-leiter-btn.is-vac {
+            border-color: var(--rubner-orange);
+            background: #FFFBEB;
+        }
+
+        .forward-leiter-name {
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .forward-leiter-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
         }
 
         /* BOTTOM NAVIGATION */
@@ -1010,7 +1039,6 @@
                 </div>
             </div>
             <div class="header-actions">
-                <button type="button" class="sync-pill" onclick="manualCloudSync()" title="Cloud Sync">☁️ Sync</button>
                 <button type="button" class="profile-pill" onclick="changeUserCode()">
                     <span>👤</span> <span id="userCodeDisplay">-</span>
                 </button>
@@ -1589,6 +1617,19 @@
     </main>
 
     <!-- MODALS -->
+    <div id="forwardLeiterModal" class="modal">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="card-header-row">
+                <div class="card-title">📲 An Leiter weiterleiten</div>
+                <button class="btn-secondary" onclick="closeForwardLeiterModal()">X</button>
+            </div>
+            <input type="hidden" id="forwardTaskId">
+            <div id="forwardTaskSummary" style="font-size:0.84rem; color:var(--text-secondary); background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px; margin-bottom:10px;"></div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text-secondary);">Leiter auswählen:</div>
+            <div id="forwardLeiterList" class="forward-leiter-list"></div>
+        </div>
+    </div>
+
     <div id="newBookModal" class="modal">
         <div class="modal-content" style="max-width: 460px;">
             <div class="card-header-row">
@@ -2550,6 +2591,21 @@
             return result;
         }
 
+        function mergeJournalMapsSafely(localMap, remoteMap) {
+            const merged = { ...(localMap || {}) };
+            if (!remoteMap || typeof remoteMap !== "object") return merged;
+            Object.keys(remoteMap).forEach(dateKey => {
+                const remoteList = Array.isArray(remoteMap[dateKey]) ? remoteMap[dateKey] : [];
+                const localList = Array.isArray(merged[dateKey]) ? merged[dateKey] : [];
+                if (remoteList.length === 0 && localList.length > 0) return;
+                const byId = new Map();
+                localList.forEach(item => { if (item && item.id) byId.set(item.id, item); });
+                remoteList.forEach(item => { if (item && item.id) byId.set(item.id, item); });
+                merged[dateKey] = Array.from(byId.values());
+            });
+            return merged;
+        }
+
         function openNewBookEntryModal() {
             document.getElementById('modalBookDateLabel').innerText = formatDateDe(activeBookDate);
             document.getElementById('newBookModal').style.display = 'block';
@@ -3056,36 +3112,44 @@
             isApplyingRemoteData = true;
             try {
                 const now = Date.now();
+                const mergedMap = {};
+                tasks.forEach(t => { if (t && t.id) mergedMap[t.id] = t; });
+
                 if (data.tasks && typeof data.tasks === "object") {
-                    const mergedMap = {};
                     Object.keys(data.tasks).forEach(key => {
                         const pending = pendingLocalTaskUpdates[key];
                         if (pending && now < pending.expiresAt) {
                             if (!pending.deleted && pending.task) mergedMap[key] = { id: key, ...pending.task };
                             return;
                         }
-                        mergedMap[key] = { id: key, ...data.tasks[key] };
-                    });
-                    Object.keys(pendingLocalTaskUpdates).forEach(key => {
-                        const pending = pendingLocalTaskUpdates[key];
-                        if (pending && now < pending.expiresAt && !pending.deleted && pending.task && !mergedMap[key]) {
-                            mergedMap[key] = { id: key, ...pending.task };
+                        const remoteTask = { id: key, ...data.tasks[key] };
+                        const localTask = mergedMap[key];
+                        if (localTask && !remoteTask.updatedAt && localTask.updatedAt) {
+                            mergedMap[key] = localTask;
+                        } else {
+                            mergedMap[key] = remoteTask;
                         }
                     });
-                    tasks = Object.values(mergedMap);
-                } else {
-                    tasks = [];
                 }
 
                 Object.keys(pendingLocalTaskUpdates).forEach(key => {
-                    if (now >= pendingLocalTaskUpdates[key].expiresAt) delete pendingLocalTaskUpdates[key];
+                    const pending = pendingLocalTaskUpdates[key];
+                    if (pending && now < pending.expiresAt) {
+                        if (pending.deleted) delete mergedMap[key];
+                        else if (pending.task) mergedMap[key] = { id: key, ...pending.task };
+                    } else {
+                        delete pendingLocalTaskUpdates[key];
+                    }
                 });
+
+                tasks = Object.values(mergedMap);
 
                 saveTasksToIDB(currentUserCode, tasks);
                 safeLocalStorageSet('rubner_tasks_' + currentUserCode, JSON.stringify(tasks));
 
                 if (data.journal && typeof data.journal === "object") {
-                    generalJournal = normalizeJournalMap(data.journal);
+                    const remoteJournal = normalizeJournalMap(data.journal);
+                    generalJournal = mergeJournalMapsSafely(generalJournal, remoteJournal);
                     safeLocalStorageSet('rubner_general_journal_' + currentUserCode, JSON.stringify(generalJournal));
                 }
 
@@ -3096,17 +3160,21 @@
                 leiterList = mergeLeiterLists(data.leiterList, deletedDefaultLeiter);
                 safeLocalStorageSet('rubner_leiter_list', JSON.stringify(leiterList));
 
-                leiterVacations = (data.vacations && typeof data.vacations === "object") ? data.vacations : {};
-                safeLocalStorageSet('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+                if (data.vacations && typeof data.vacations === "object") {
+                    leiterVacations = { ...leiterVacations, ...data.vacations };
+                    safeLocalStorageSet('rubner_leiter_vacations', JSON.stringify(leiterVacations));
+                }
 
-                calendarEvents = (data.events && typeof data.events === "object") ? data.events : {};
-                safeLocalStorageSet('rubner_calendar_events', JSON.stringify(calendarEvents));
+                if (data.events && typeof data.events === "object") {
+                    calendarEvents = { ...calendarEvents, ...data.events };
+                    safeLocalStorageSet('rubner_calendar_events', JSON.stringify(calendarEvents));
+                }
 
-                if (Array.isArray(data.soccherOrders)) {
+                if (Array.isArray(data.soccherOrders) && data.soccherOrders.length > 0) {
                     soccherSavedOrders = data.soccherOrders;
                     safeLocalStorageSet('rubner_soccher_orders_' + currentUserCode, JSON.stringify(soccherSavedOrders));
                 }
-                if (Array.isArray(data.mailArchive)) {
+                if (Array.isArray(data.mailArchive) && data.mailArchive.length > 0) {
                     mailArchive = data.mailArchive;
                     safeLocalStorageSet('rubner_mail_archive_' + currentUserCode, JSON.stringify(mailArchive));
                 }
@@ -3131,23 +3199,6 @@
                 if (snapshot.exists()) applyCloudSnapshot(snapshot.val());
             }, (error) => console.log("Realtime sync error:", error));
         };
-
-        function manualCloudSync() {
-            if (!window.FB_db || !window.FB_get || !window.FB_ref) {
-                return alert("Firebase ist noch nicht verbunden.");
-            }
-            pendingLocalTaskUpdates = {};
-            const userRef = window.FB_ref(window.FB_db, 'users/' + currentUserCode);
-            window.FB_get(userRef).then((snapshot) => {
-                if (snapshot.exists()) {
-                    applyCloudSnapshot(snapshot.val());
-                    alert("Erfolgreich aus der Cloud synchronisiert!");
-                } else {
-                    persistLocally({ forceFullCloudWrite: true });
-                    alert("Lokale Daten in die Cloud hochgeladen!");
-                }
-            }).catch(err => alert("Sync-Fehler: " + err.message));
-        }
 
         function persistLocally(options = {}) {
             saveTasksToIDB(currentUserCode, tasks);
@@ -3369,25 +3420,74 @@
             });
         }
 
+        function leiterToProfileCode(name) {
+            const clean = String(name || '').toLowerCase().trim();
+            if (clean === 'stefan putzer') return 'stefanp';
+            if (clean === 'stefan dorfmann') return 'stefand';
+            return clean.split(/\s+/)[0].replace(/[^a-z0-9]/g, '');
+        }
+
         function sendTaskToCollega(id) {
             const task = tasks.find(t => t.id === id);
-            if (!task || !window.FB_db) return;
-            let targetName = prompt("An welchen Kollegen/Code senden?", task.leiter !== '-' ? task.leiter : "daniel");
-            if (!targetName) return;
-            let targetCode = targetName.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+            if (!task) return;
+            document.getElementById('forwardTaskId').value = id;
+            const summaryParts = [task.auftrag, task.auftragsnummer ? 'Nr.: ' + task.auftragsnummer : '', task.text].filter(Boolean);
+            document.getElementById('forwardTaskSummary').innerText = summaryParts.join(' · ') || 'Aufgabe weiterleiten';
 
+            const today = getTodayIsoDate();
+            const listEl = document.getElementById('forwardLeiterList');
+            const sortedLeiter = getSortedLeiterList();
+
+            listEl.innerHTML = sortedLeiter.map(name => {
+                const code = leiterToProfileCode(name);
+                const vac = leiterVacations[name];
+                const isVac = Boolean(vac && vac.start && vac.end && today >= vac.start && today <= vac.end);
+                const safeName = name.replace(/'/g, "\\'");
+                return `
+                    <button type="button" class="forward-leiter-btn ${isVac ? 'is-vac' : ''}" onclick="confirmForwardToLeiter('${safeName}', '${code}')">
+                        <span class="forward-leiter-name">${name}</span>
+                        <span class="forward-leiter-sub">${isVac ? '🏖️ Im Urlaub' : 'Profil: ' + (code || '-')}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('forwardLeiterModal').style.display = 'block';
+        }
+
+        function closeForwardLeiterModal() {
+            document.getElementById('forwardLeiterModal').style.display = 'none';
+        }
+
+        function confirmForwardToLeiter(leiterName, targetCode) {
+            const id = document.getElementById('forwardTaskId').value;
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            const cleanCode = (targetCode || leiterToProfileCode(leiterName)).replace(/[^a-z0-9]/g, '');
+            if (!cleanCode) return alert("Kein gültiges Ziel-Profil gefunden.");
+
+            task.leiter = leiterName;
             task.sentBy = currentUserCode;
-            task.sentTo = targetCode;
+            task.sentTo = cleanCode;
             task.receipts = task.receipts || {};
             persistLocally();
             saveSingleTaskToCloud(task);
 
-            let copy = { ...task }; delete copy.id;
-            const targetRef = window.FB_ref(window.FB_db, 'users/' + targetCode + '/tasks/' + id);
+            closeForwardLeiterModal();
+
+            if (!window.FB_db) {
+                renderAll();
+                alert(`Leiter auf ${leiterName} gesetzt (offline).`);
+                return;
+            }
+
+            let copy = { ...task };
+            delete copy.id;
+            const targetRef = window.FB_ref(window.FB_db, 'users/' + cleanCode + '/tasks/' + id);
             window.FB_set(targetRef, copy).then(() => {
                 renderAll();
-                alert("Erfolgreich gesendet!");
-            });
+                alert(`An ${leiterName} (${cleanCode}) weitergeleitet!`);
+            }).catch(err => alert("Fehler beim Weiterleiten: " + err.message));
         }
 
         function archiveCurrentMail() {
@@ -4397,7 +4497,7 @@
                             <button type="button" class="icon-btn" onclick="openEditModal('${t.id}')" title="Bearbeiten">✏️</button>
                             ${waitBtn}
                             <button type="button" class="icon-btn" onclick="forwardTaskToMail('${t.id}')" title="Per Mail">📧</button>
-                            <button type="button" class="icon-btn" onclick="sendTaskToCollega('${t.id}')" title="An Kollegen">📲</button>
+                            <button type="button" class="icon-btn" onclick="sendTaskToCollega('${t.id}')" title="An Leiter weiterleiten">📲</button>
                             ${primaryBtn}
                         </div>
                     </div>
